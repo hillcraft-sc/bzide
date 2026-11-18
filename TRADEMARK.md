@@ -6,7 +6,7 @@ Public License, version 3 (see `LICENSE`). Copyright (C) 2026 Eric Hebert.
 The GPL covers the code. It does not cover the identity of the app:
 
 - The name **Bzide**.
-- The app icon and the files in `design/` and `website/static/`.
+- The app icon, the files in `design/`, and the website's images (kept in the separate hillcraft-site repo).
 - The website's text, design and branding.
 
 You may not use these to name, brand or market your own build, or in a way

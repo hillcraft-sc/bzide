@@ -93,7 +93,7 @@ These must all work and each needs automated tests where feasible and a manual c
 - Never put credentials, real server details, or personal data in code, tests, fixtures, or commits.
 - When you find a bug or annoyance during work, add it to `docs/ISSUES.md` rather than silently working around it.
 - Update `docs/BEHAVIOR.md` whenever playback, queue, caching, or interruption behavior changes.
-- Update `docs/USER-GUIDE.md` whenever a user-visible feature, setting name or menu changes: it's shown in the app (Settings > Help) and on the website's Support page (rebuild and redeploy it, see `website/README.md`). Plain language, task by task, exact names of buttons and settings.
+- Update `docs/USER-GUIDE.md` whenever a user-visible feature, setting name or menu changes: it's shown in the app (Settings > Help) and on the website's Support page (the website is built in the hillcraft-site repo from a copy of these docs: run `./sync-bzide-docs.sh` there, commit, then redeploy; see its README). Plain language, task by task, exact names of buttons and settings.
 - Update `docs/PRIVACY.md` (and the privacy manifests, `PrivacyInfo.xcprivacy` in the app and the extension) whenever what the app sends, to whom, or stores changes. Every network session is private (`URLSessionTransport.privateSession`: no disk cache, cookies or stored credentials); keep it that way.
 - If a requirement is ambiguous, ask instead of guessing, especially for design and UX decisions.
 
