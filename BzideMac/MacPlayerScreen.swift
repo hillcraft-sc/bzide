@@ -106,12 +106,13 @@ struct MacPlayerScreen: View {
     private func controls(_ song: Song) -> some View {
         VStack(alignment: .leading, spacing: 18) {
             Spacer(minLength: 0)
-            MacCover(library: library, coverArtID: song.coverArtID, corner: 10)
+            MacCover(library: library, coverArtID: engine.currentCoverArtID, corner: 10, placeholder: song.isLive ? "dot.radiowaves.left.and.right" : "music.note")
                 .shadow(color: .black.opacity(0.5), radius: 24, y: 10)
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(song.title).font(.title3.weight(.semibold)).lineLimit(2)
-                    Text([song.artist, song.album].compactMap { $0 }.joined(separator: " — "))
+                    // A station shows the song it announces, with its own name beneath.
+                    Text(engine.currentTitle ?? song.title).font(.title3.weight(.semibold)).lineLimit(2)
+                    Text(song.isLive ? (engine.currentSubtitle ?? "") : [song.artist, song.album].compactMap { $0 }.joined(separator: " — "))
                         .foregroundStyle(.white.opacity(0.65)).lineLimit(1)
                 }
                 Spacer()
@@ -120,6 +121,7 @@ struct MacPlayerScreen: View {
             }
             MacScrubber(engine: engine)
             transport
+            if song.isLive { MacLiveRadioTools(library: library, song: song) }
             Spacer(minLength: 0)
         }
     }

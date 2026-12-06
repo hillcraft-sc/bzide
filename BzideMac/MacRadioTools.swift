@@ -1,0 +1,162 @@
+import NavidromeCore
+import SwiftUI
+
+/// Under a station's controls on the player screen: the song it's playing
+/// (in your library, or Tag Song to put it on the Wishlist), Save Station for a
+/// station Spin the Dial found, and Station Info.
+struct MacLiveRadioTools: View {
+    let library: Library
+    let song: Song
+    @State private var saved: RadioStationsModel?
+    @State private var justSaved = false
+    @State private var isSaving = false
+    @State private var refusal: String?
+    @State private var errorMessage: String?
+
+    private var engine: PlaybackEngine { library.engine }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            onAirSong
+            HStack(spacing: 10) {
+                saveStation
+                Button("Station Info", systemImage: "info.circle", action: openInfo)
+                    .buttonStyle(.bordered).controlSize(.regular)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .task(id: song.id) {
+            let stations = library.radioStationsModel()
+            saved = stations
+            justSaved = false
+            await stations.load()
+        }
+        .alert("Couldn't Save to Server", isPresented: Binding(get: { refusal != nil }, set: { if !$0 { refusal = nil } })) {
+            Button("Save on This Mac") { save(to: .phone) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("\(refusal ?? "")\n\nSave it on this Mac instead?")
+        }
+        .alert("Couldn't Save Station", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(errorMessage ?? "")
+        }
+    }
+
+    // MARK: The song on air
+
+    @ViewBuilder private var onAirSong: some View {
+        if let match = library.onAir.match {
+            Menu {
+                Button("Play It Now", systemImage: "play.fill") { engine.play(songs: [match]) }
+            } label: {
+                Label("In Your Library", systemImage: "music.note.house")
+            }
+            .menuStyle(.button).fixedSize()
+        } else if let onAir = library.onAir.onAir, !library.onAir.isSearching {
+            if library.wishlist.contains(onAir) {
+                Label("Tagged", systemImage: "checkmark").foregroundStyle(.white.opacity(0.7))
+            } else {
+                Button("Tag Song", systemImage: "tag") {
+                    library.wishlist.add(onAir, station: song.title, details: library.onAirInfo.details)
+                }
+                .buttonStyle(.bordered)
+                .help("Add this song to the Wishlist")
+            }
+        }
+    }
+
+    // MARK: Station
+
+    private var status: SaveStationStatus? {
+        guard SpinTheDialModel.isDialed(song), let saved, case .loaded = saved.state,
+              let savable = library.spinTheDial.savable(song) else { return nil }
+        if justSaved { return .justSaved }
+        return saved.contains(stream: savable.stream) ? .alreadySaved : .unsaved
+    }
+
+    private enum SaveStationStatus { case unsaved, justSaved, alreadySaved }
+
+    @ViewBuilder private var saveStation: some View {
+        switch status {
+        case .unsaved:
+            Button(isSaving ? "Saving…" : "Save Station", systemImage: "plus.circle") { save(to: nil) }
+                .buttonStyle(.bordered).disabled(isSaving)
+        case .justSaved:
+            Label("Saved", systemImage: "checkmark").foregroundStyle(.white.opacity(0.7))
+        case .alreadySaved:
+            Label("In Your Stations", systemImage: "checkmark").foregroundStyle(.white.opacity(0.7))
+        case nil:
+            EmptyView()
+        }
+    }
+
+    private func save(to place: RadioStationsModel.Place?) {
+        guard let saved, let savable = library.spinTheDial.savable(song) else { return }
+        let place = place ?? saved.newStationPlace
+        isSaving = true
+        Task {
+            defer { isSaving = false }
+            do throws(RadioStationsModel.ChangeError) {
+                try await saved.add(savable.draft, details: savable.details, to: place)
+                justSaved = true
+            } catch {
+                if case .server(let reason) = error, place == .server { refusal = reason } else { errorMessage = error.message }
+            }
+        }
+    }
+
+    private func openInfo() {
+        let known = (saved?.stations ?? []) + (saved?.phoneStations ?? [])
+        guard let subject = StationInfoSubject.playing(
+            song, saved: known, tuned: library.spinTheDial.tuned?.station, announced: engine.streamTitle
+        ) else { return }
+        library.info.open(.station(subject, playing: song.liveStreamURL))
+    }
+}
+
+/// A station's details: what's known about it, then what Radio Browser and the
+/// stream itself say.
+struct MacStationInfo: View {
+    let library: Library
+    let subject: StationInfoSubject
+    let playing: URL?
+    @State private var model: StationInfoModel
+    @Environment(\.dismiss) private var dismiss
+
+    init(library: Library, subject: StationInfoSubject, playing: URL?) {
+        self.library = library
+        self.subject = subject
+        self.playing = playing
+        _model = State(initialValue: library.stationInfoModel())
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 14) {
+                MacCover(library: library, coverArtID: subject.coverArtID, corner: 8, placeholder: "dot.radiowaves.left.and.right")
+                    .frame(width: 64, height: 64)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(subject.name).font(.title3.bold())
+                    if model.isLoading { Text("Looking up…").foregroundStyle(.secondary) }
+                }
+                Spacer()
+            }
+            .padding()
+            Form {
+                ForEach(StationInfo.sections(for: subject, listing: model.listing, headers: model.headers), id: \.title) { section in
+                    Section(section.title) {
+                        ForEach(section.rows, id: \.label) { row in
+                            LabeledContent(row.label) { Text(row.value).textSelection(.enabled) }
+                        }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }.padding()
+        }
+        .frame(width: 480, height: 560)
+        .task { await model.load(subject, playing: playing, lookUpOnline: library.settings.settings.findStationsOnline) }
+    }
+}

@@ -90,6 +90,9 @@ struct MacMainWindow: View {
         .sheet(item: Binding(get: { songInfo }, set: { if $0 == nil { library.info.pending = nil } })) {
             MacSongInfo(song: $0)
         }
+        .sheet(item: Binding(get: { stationInfo }, set: { if $0 == nil { library.info.pending = nil } })) { info in
+            MacStationInfo(library: library, subject: info.subject, playing: info.playing)
+        }
         .alert("Find Stations Online", isPresented: $isAskingForStations) {
             Button("Turn On and Spin") {
                 library.settings.settings.findStationsOnline = true
@@ -164,6 +167,10 @@ struct MacMainWindow: View {
     }
 
     /// The song Song Info was asked for, if that's what's pending.
+    private var stationInfo: StationInfoRequest? {
+        if case .station(let subject, let playing) = library.info.pending { StationInfoRequest(subject: subject, playing: playing) } else { nil }
+    }
+
     private var songInfo: Song? {
         if case .song(let song) = library.info.pending { song } else { nil }
     }
@@ -418,4 +425,11 @@ struct MacPlayerBar: View {
     private func time(_ seconds: TimeInterval) -> String {
         Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
     }
+}
+
+/// A station's info being asked for, as a sheet item.
+struct StationInfoRequest: Identifiable {
+    let subject: StationInfoSubject
+    let playing: URL?
+    var id: String { subject.stream.absoluteString }
 }
