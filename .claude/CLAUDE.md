@@ -14,6 +14,8 @@ A native iOS music player for a self-hosted Navidrome server. The owner finds ex
 
 **Status:** see `docs/MILESTONES.md`, the source of truth for progress: tick a milestone off there when it is done, and check the repo itself rather than assuming. App name: **Bzide** (chosen 2026-10-12). It is what users see: the Home Screen name and the client name (`c`) sent to the server. Code, targets, folders, the bundle ID and internal identifiers (Keychain service, download session) keep the old `MusicApp` name on purpose; renaming them would sign the user out, orphan background downloads, or change signing.
 
+**Audiobooks (added 2026-12-06, Gitea #47):** the owner's Audiobookshelf library is in scope as a second, optional library. It is a parallel stack (`NavidromeCore/Audiobooks/`, `AudiobookshelfClient`) that shares the audio player, session and lock screen with music through `ActivePlayback`, and never touches the music engine's queue, scrobbling or sync. Playback reliability still comes first.
+
 ## Principles
 
 - Reliability beats features. Do not add features while known playback bugs are open.
@@ -23,6 +25,8 @@ A native iOS music player for a self-hosted Navidrome server. The owner finds ex
 - Behavior is documented in `docs/BEHAVIOR.md` so web and Android clients can be ported from the spec later, not reverse-engineered from Swift.
 
 ## Architecture
+
+Audiobooks (the Audiobookshelf server, `NavidromeCore/Audiobooks/` and `API/AudiobookshelfClient.swift`) are the user's own server, not an outside service: the login is in its own Keychain item (`MusicApp.audiobookshelf`), tokens never go in URLs (the player and downloads send an `Authorization` header), and single sign-on opens the identity provider's page in `ASWebAuthenticationSession` (return address `bzide://oauth`). `AudiobookEngine` plays on the same `AudioPlayer` as music; `ActivePlayback` hands the player, audio session and lock screen to whichever is playing. Keep `docs/PRIVACY.md` true.
 
 Siri (`MusicApp/Siri/`), CarPlay (`MusicApp/CarPlay/`) and the widgets and controls extension (`BzideControls/`) all fill their surfaces from the same `Library` models and depend on `NavidromeCore`; none may duplicate its logic. How they are wired, the entitlements and the App Group are in `.claude/rules/carplay-siri-widgets.md`, which loads when you work on those files.
 
@@ -105,4 +109,4 @@ Design goals: fast, uncluttered, large readable controls, minimal taps to play s
 
 ## Out of scope for now
 
-Android, web, App Store submission, social or discovery features, anything not in service of reliable playback of the owner's own library.
+Android, web, App Store submission, social or discovery features, anything not in service of reliable playback of the owner's own library (which includes their Audiobookshelf audiobooks). Not yet for audiobooks: CarPlay, Siri, widgets, podcasts.

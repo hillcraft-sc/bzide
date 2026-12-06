@@ -448,6 +448,46 @@ Redesigned in Gitea #28 from the owner's mockups.
 - No storage limit; the user removes downloads, one at a time or all at once in Settings, which also shows the space used.
 - The download URL carries an auth token and is handed to iOS's download service. Subsonic has no other way to authenticate a download.
 
+## Audiobooks
+
+An optional second library on the user's own Audiobookshelf (ABS) server (Gitea #47). A parallel stack: it shares the audio player, audio session and lock screen with music, and nothing of the music queue, scrobbling, Spin Off or queue sync. Without a connected ABS server none of it shows.
+
+### Connecting
+
+- Settings > Audiobooks (the address, then Continue; a signed-in server shows Disconnect). The address is trimmed (whitespace, trailing slashes) and must be http or https with a host. The server's `GET /status` says which sign-in methods it offers (`authMethods`: `local`, `openid`) and the single sign-on button's text (`authFormData.authOpenIDButtonText`). The form follows that: the password fields only when `local` is offered, the API key option always, a single sign-on button with the server's own text when `openid` is offered. It is not tied to one identity provider.
+- Password: `POST /login` with `x-return-tokens: true` gives an access token (a JWT, about an hour), a refresh token and a legacy token that doesn't expire. API key: sent as the bearer token.
+- Single sign-on: the app asks `GET /auth/openid` (PKCE `S256`, `redirect_uri=bzide://oauth`, a random `state`) without following the redirect, keeps the session cookie, and shows the redirect's address (the identity provider's page) in `ASWebAuthenticationSession` with the `bzide` callback scheme. The provider returns through the server to `bzide://oauth?code&state`; the app checks `state` and finishes with `GET /auth/openid/callback` (code, verifier, the cookie). The ABS admin must list `bzide://oauth` under Allowed Mobile Redirect URIs; a 400 "Invalid redirect_uri" is reported as such. The app never sees the provider's password.
+- The login is saved in the Keychain (service `MusicApp.audiobookshelf`, readable after first unlock, this device only), never in settings or logs. Requests carry `Authorization: Bearer`; credentials are never put in a URL.
+- API calls use the access token; a 401 triggers one refresh (`POST /auth/refresh`) and one retry, and the new tokens are saved. Streams, downloads and covers use the legacy token (or the API key) instead, because an expired access token gets a 401 on a stream that is already playing.
+- Disconnect forgets the login, stops the book and removes downloaded books. Local listening positions are kept.
+
+### Library
+
+- Library's first row is a Music | Audiobooks switch, shown only when connected; the choice is remembered. Audiobooks shows the shelves from `/personalized` (Continue Listening, Recently Added, ...), All Books (50 a page, loaded as the list is scrolled; sort by title, author, date added or length, with a first direction of ascending, ascending, newest first, longest first; the same sort again flips it), and search (books, after a 300 ms pause). A refresh that fails keeps what was shown. A failed next page waits for an explicit Try Again.
+- A book's page: cover, title, authors, narrators, series, length, Play / Resume / Pause with progress, Download, About, Bookmarks, Chapters. Opened without the server, it shows the copy saved with a downloaded book.
+
+### Playback
+
+- One book at a time on the shared `AudioPlayer`. A book's position is seconds from its start; its files (tracks) are mapped through each file's start offset, and the next file is queued as the current one starts, so a multi-file book plays through without a gap.
+- Where it starts: the newer of this device's saved place and the server's (by time of last update). A finished book starts again from the beginning.
+- The place is saved on the device every 10 seconds of playback and on pause. The server is told every 20 seconds of listening, on pause and when the book is closed, through a play session (`POST /api/items/{id}/play`, `/api/session/{id}/sync`, `/close`). Listening that can't be sent (no connection) is kept and sent with the next report, or as an offline session (`/api/session/local`) later.
+- Speed 0.5× to 3× (default 1×, remembered). Skip back 15 seconds and forward 30 by default. Previous and next chapter in Now Playing.
+- Starting a book pauses music and keeps its queue; starting music pauses the book and keeps its place. Either way the lock screen and remote commands follow what is playing. For a book, the lock screen offers skip back, skip forward and speed, and not next or previous track. A book's lock screen title is the chapter, and its artwork is the cover.
+- Not done for books: scrobbling, shuffle and repeat, Spin Off, queue sync, CarPlay, Siri, widgets. The player is shared, so settings that act on it (equalizer, volume normalization) apply to books too, unchecked. Recovery for a stream that stops mid-file isn't built for books yet (see ISSUES.md).
+
+### Chapters, bookmarks and sleep timer
+
+- Chapters come from the server; tapping one plays from its start. The current one has a speaker icon.
+- Bookmarks are the server's (`/api/me/item/{id}/bookmark`), keyed by whole seconds: adding in the same second replaces. A change shows at once and is undone with a message if the server refuses it. Adding needs a connection. The book's page and the player show the same list.
+- The sleep timer works as for music (see Sleep timer), with End of Chapter in place of End of Song: it fades over the last 4 seconds of the chapter and pauses as the next one begins. A book with no chapters counts as one chapter.
+
+### Downloads
+
+- Download saves a book's audio files and its details (chapters, files), so it opens and plays with no server. Files go to `Application Support/BookDownloads/Files/<item id>-<file number>.<extension>`, excluded from backup, with an index beside them.
+- Files come two at a time from `/api/items/{id}/file/{ino}/download` in a background session of its own (`MusicApp.bookDownloads`), carrying the legacy token (or API key) in the `Authorization` header; downloads continue while the app is suspended, are reconnected at launch, and respect Download over Cellular. A failed book stays failed until Try Again (or a relaunch).
+- A file on the device plays from it with no network and no login; a book with some files saved streams the rest. Remove Download (or Disconnect) deletes the files and stops running downloads.
+- Covers aren't saved, so a downloaded book shows the book icon offline.
+
 ## Accessibility
 
 Checked against the App Store's Accessibility Nutrition Labels (Gitea #19).
@@ -459,6 +499,7 @@ Checked against the App Store's Accessibility Nutrition Labels (Gitea #19).
 - **Visualizer setting:** Settings > Visualizer > **Visualizer** (on by default). Off, Now Playing has no visualizer button, so no visualization can be opened at all.
 - **Increase Contrast:** lyric lines that aren't current are brighter (60% instead of 35%) and never blurred; the lyrics' notes and credit are brighter too.
 - **Not by color alone:** favorites and ratings change shape when set (filled heart and star), the playing song in the queue has a speaker icon, and "Wrong lyrics?" changes its icon (a checkmark) as well as its color when a chosen version shows.
+- **Audiobooks:** a book row reads as one item (title, author, length); the player's buttons name their intervals ("Skip Back 15 Seconds"), the position slider reads the time in the book, speed reads as a value ("Playback Speed, 1.5×"), the current chapter has a speaker icon (marked "Playing") as well as emphasis, bookmarks offer Rename and Delete as VoiceOver actions, and adding a bookmark is announced. Their buttons have 44-point tap areas.
 - **Dark interface:** light and dark modes and the dark themes. Captions and audio descriptions don't apply (no video).
 
 ## Manual test checklist
@@ -903,3 +944,20 @@ Run on a physical iPhone. Each line is one check; note failures in `docs/ISSUES.
 - [x] While a track plays, Navidrome shows it as now playing. Let it flow into the next track: now playing updates. (2026-10-11, M2 checklist)
 - [x] Turn on Airplane Mode, play two tracks past halfway, turn Airplane Mode off and play a third. All three appear in order. (2026-10-11, M2 checklist)
 - [x] Turn on Airplane Mode, play a track past halfway, force-quit the app, turn Airplane Mode off, relaunch. The track appears. (2026-10-11, M2 checklist)
+
+### Audiobooks (needs an Audiobookshelf server; a multi-file book and a single-file book with chapters)
+- [ ] Settings > Audiobooks: enter the address. Only the sign-in methods the server offers are shown; with single sign-on, the button carries the server's own text. Sign in with each method you use. The Library tab then has a Music | Audiobooks switch; disconnected, it doesn't.
+- [ ] Single sign-on with `bzide://oauth` not yet allowed on the server: sign-in stops with a message naming the address. Allow it and sign in again: it works.
+- [ ] Audiobooks: shelves load; Continue Listening shows a book started in ABS's web player at its place. All Books sorts by each choice and flips on a second tap; search finds a book by title and author. Covers show.
+- [ ] Play a book: it plays; the mini player, Now Playing, lock screen and Control Center show the chapter and cover; skip back 15, skip forward 30, speed, and the scrubber work.
+- [ ] Lock screen: skip back, skip forward and speed show; next and previous track don't. Headphone double and triple press: note what they do.
+- [ ] A multi-file book plays across a file boundary with no gap. Seeking into a later file works.
+- [ ] Play for over a minute, pause: ABS's web page shows the new place. Move the place in the web player, reopen the book: Bzide starts there. Finish a book, tap Play: it starts from the beginning.
+- [ ] Play an hour with the screen locked: it keeps playing. Phone call: pauses, resumes if it should. Unplug headphones: pauses. Switch Wi-Fi to cellular: keeps playing or recovers.
+- [ ] Play music, then a book: the music pauses. Play a song: the book pauses at its place and the lock screen follows. Sign out of the music server: the book stops.
+- [ ] Add Bookmark in Now Playing: it shows at once on the book's page without leaving it, and in ABS's web player. Rename, delete, tap to play from it.
+- [ ] Sleep timer: a timed stop fades and pauses; End of Chapter pauses as the next chapter begins.
+- [ ] Download a book (progress shows), then use Airplane Mode: Library > Audiobooks > Downloaded opens it and it plays. Listen a minute, turn the network on: the place reaches ABS.
+- [ ] Lock the phone while a download runs: it finishes. Remove Download deletes it. With Download over Cellular off, a download waits for Wi-Fi.
+- [ ] Settings > Audiobooks > Disconnect: the switch goes, books stop and downloads are removed.
+- [ ] VoiceOver: book rows read title, author and length; the player's controls name their intervals ("Skip Back 15 Seconds"); the scrubber reads the time; the current chapter is marked "Playing".

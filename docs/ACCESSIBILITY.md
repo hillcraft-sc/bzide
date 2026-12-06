@@ -10,6 +10,7 @@ Bzide is built to work with the accessibility features in iOS. You can sign in (
 - Synced lyrics are read line by line. Double-tap a line to jump the song there.
 - Messages that appear on screen, such as one saying a song was added to a playlist, are read aloud.
 - Color choices in Settings say their name and whether they're chosen.
+- In audiobooks, each book reads as one item with its title, author and length. The player's buttons say their skip lengths ("Skip Back 15 Seconds"), the position slider reads the time in the book, the speed reads as a value, and bookmarks offer Rename and Delete as actions. Adding a bookmark is announced.
 
 ## Easy to tap
 
@@ -36,7 +37,7 @@ Bzide follows iOS's light and dark modes. You can also choose a theme in Setting
 Nothing in Bzide is shown by color alone:
 
 - Favorites show a filled heart. Ratings show a face (Meh, Like or Love) or a number of stars, and the Rate button's star is filled once something is rated.
-- The song that's playing has a speaker icon in the queue.
+- The song that's playing has a speaker icon in the queue, and the chapter that's playing has one in a book's chapter list.
 - In Stats for Nerds, the top artists and albums have their play counts written on the bars, and each chart reads a spoken summary.
 - "EQ" and "EQ unavailable" are written out in Now Playing.
 - When you've chosen different lyrics with **Wrong lyrics?**, its button shows a checkmark as well as changing color.

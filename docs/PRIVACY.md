@@ -23,6 +23,14 @@ Bzide talks to the server you sign in to: to browse and search your library, pla
 
 It also reports what you play (scrobbling), so your server can keep play counts and lists such as Recently Played, and pass your plays to Last.fm or ListenBrainz *if you've linked them on your server*. Bzide itself never contacts Last.fm or ListenBrainz. **Settings > Scrobbling > Send Plays to Server** turns this off entirely.
 
+### Your Audiobookshelf server (optional)
+
+If you connect an Audiobookshelf server (Settings > Audiobooks), Bzide talks to it the way it talks to your music server, and to nothing else: to browse and search your books, play and download them, keep your place, and save bookmarks. It's your own server, not an outside service. It is never given your music server's address or login, and your music server is never given the audiobook server's.
+
+- **Your place** (how far into each book, and how long you listened) is sent to that server as you listen, so its web page and other apps show it. Listening without a connection is kept on the iPhone and sent later.
+- **Signing in:** with a password or an API key, they go to that server only. With **single sign-on**, Bzide opens your server's sign-in page, which belongs to your identity provider, in Apple's secure sign-in sheet. Bzide never sees your password there; the provider sees the sign-in like any website would, including your IP address. The server returns a one-time code that Bzide trades for a login.
+- There is no Bzide server in between, and Bzide doesn't send these requests anywhere else.
+
 ### Outside services (all off by default)
 
 | Service | What it's for | Turned on in | What it gets |
@@ -48,7 +56,8 @@ Some things open a web page when you tap them: a release or artist on MusicBrain
 ## What stays on your iPhone
 
 - **Your login** in the Keychain, readable only on this iPhone (it isn't synced to iCloud Keychain or put in backups).
-- **Your downloads**, cover art and caches (downloads aren't put in backups).
+- **Your downloads**, cover art and caches (downloads aren't put in backups), including audiobooks you download.
+- **Your audiobook login** (if you connect one), in its own Keychain item with the same protection, and your place in each book you've played, in a small file on the iPhone.
 - **Play history, the queue, the Wishlist, saved stations, your profile picture and your settings,** each kept per account. Like all app data, they're encrypted by iOS and included in your iPhone's backups.
 - **Backups you make** (Settings > Backup): your settings, Wishlist, saved stations and, if you choose, play history, in one file saved wherever you pick in Files. Bzide never uploads it; it isn't encrypted, so keep it somewhere you trust. It never contains your login or your server's address.
 - **What the widgets show** (the song playing and its cover, and the theme's colors), shared only with Bzide's own widgets.
@@ -70,6 +79,7 @@ Bzide runs on Apple's platform, so some things go through Apple as they do for e
 ## For the technically minded
 
 - **Connections:** HTTPS for everything, except a server address you enter as `http://` and radio stations that stream over http. Bzide's only App Transport Security exception covers audio, for those stations.
+- **Audiobooks:** the Audiobookshelf login is kept like the music server's. Requests carry it in a header, never in the address, and use private sessions with no cache or cookies. For single sign-on, the sign-in page is shown by iOS's `ASWebAuthenticationSession`, and the app's `bzide://oauth` address receives only a one-time code. Downloaded books run in a background session of their own.
 - **Signing in:** with a password, each request carries a salted token (Subsonic's token authentication) rather than the password. Because that token is derived from the password, Bzide warns when you sign in over plain http to an address outside your own network, where it could be read on the way. With an **API key** (servers supporting OpenSubsonic's `apiKeyAuthentication`), the key is sent instead and no password is stored at all.
 - **Network sessions:** private (ephemeral) sessions with no disk cache, cookies or stored credentials, for your server and every outside service. Background downloads keep no cache either. iOS's shared web cache is emptied at each launch.
 - **Storage:** the Keychain item is `AfterFirstUnlockThisDeviceOnly` (readable while the phone is locked, so music can keep playing, but never synced or backed up). App files use iOS's standard data protection.

@@ -27,7 +27,7 @@ Your login is saved securely on this iPhone, so you only do this once. If the ad
 
 Bzide has two tabs at the bottom:
 
-- **Library:** your music, organized: Artists, Albums, Playlists, Favorites, Genres, Radio, Downloaded, History and Wishlist, plus quick ways to start music (Random Mix, Mix My Cuts, Spin the Dial).
+- **Library:** your music, organized (and, once you've connected an Audiobookshelf server, a **Music | Audiobooks** switch at the top, see Audiobooks): Artists, Albums, Playlists, Favorites, Genres, Radio, Downloaded, History and Wishlist, plus quick ways to start music (Random Mix, Mix My Cuts, Spin the Dial).
 - **Search:** find anything by name. Before you type, it shows your genres as colored tiles.
 
 Above the tabs sits the **mini player**: what's playing, with play/pause and next. Tap it to open **Now Playing**, the full-screen player with the cover, controls, and your queue. Swipe it down or tap the arrow to close it.
@@ -199,6 +199,34 @@ Connect to CarPlay and open Bzide. The tabs are **Recents** (albums you've playe
 
 - **Getting in the car doesn't start the music** unless you want it to. Some cars tell the music app to play as soon as they connect; Bzide ignores that, and plays when you press play. To let the car start Bzide where you left off, turn on **Settings > CarPlay > Play When CarPlay Connects**. It covers car stereos connected by Bluetooth too.
 
+## Audiobooks
+
+Bzide can also play the audiobooks on your own **Audiobookshelf** server. This is optional: until you connect one, nothing about it shows.
+
+### Connecting
+
+1. Go to Settings > **Audiobooks**.
+2. Type your Audiobookshelf server's address and tap **Continue**. Bzide asks the server how it signs people in, and shows only what it offers: a **Password** or **API Key** form, and/or a single sign-on button named by your server (for example "Login with authentik").
+3. Sign in. A single sign-on opens your identity provider's own page in Apple's sign-in sheet; Bzide never sees your password there.
+
+**Single sign-on needs one setting on the server:** an Audiobookshelf admin must add `bzide://oauth` to **Allowed Mobile Redirect URIs** (Settings > Authentication > OpenID Connect). Without it, sign-in stops with a message that says so.
+
+Your login is kept in the iPhone's Keychain, like your music server's. **Disconnect** (same screen) forgets it and removes books you downloaded to this iPhone; your books and places stay on the server.
+
+### Listening
+
+- At the top of Library, choose **Audiobooks**. You get **Continue Listening**, **Recently Added** and the server's other shelves, **All Books** (sort by title, author, recently added or length; tap the same sort again to flip it), and search.
+- Tap a book to see its details, then **Play** (or **Resume**). The mini player and Now Playing work for the book: chapters, skip back and forward, and a **speed** from 0.5× to 3×, which Bzide remembers.
+- Bzide keeps your place on the server as you listen, so Audiobookshelf's web page and apps show it, and picks up wherever you left off in any of them. Listening without a connection is saved and sent later.
+- **Chapters and bookmarks:** the list button in Now Playing opens them. **Add Bookmark** saves the place, named for the chapter; tap a bookmark to play from it, swipe to delete, long-press to rename. Bookmarks are on the server, so other apps see them.
+- **Sleep timer:** the moon button offers 15, 30, 45 minutes, 1 hour, or **End of Chapter**.
+- Starting a book pauses your music (the queue stays), and starting music pauses the book where it was. The lock screen shows the chapter and cover, with skip back, skip forward and speed.
+- Audiobooks aren't in CarPlay, Siri or the widgets yet.
+
+### Offline
+
+Open a book and tap **Download**. It saves on this iPhone (Settings > Downloads > **Download over Cellular** applies) and plays without a connection. **Library > Audiobooks > Downloaded** lists saved books and opens them even when the server can't be reached. Swipe a book to remove it, or tap **Remove Download** on its page.
+
 ## Your account
 
 - **Sign out:** Settings > Sign Out. Bzide goes back to its default settings (including the System theme) until you sign in again. When you sign back in, your settings, history, queue and downloads are all as you left them.
@@ -221,6 +249,8 @@ Bzide has no ads, no tracking and no accounts of its own. Your music and listeni
 - **The lyrics are for a different version:** turn on the Wrong Lyrics Button (see Lyrics).
 - **Spin Off says similar songs aren't available:** your server needs a music-information service (in Navidrome, Last.fm) for similar songs. Bzide plays songs from the same genre instead.
 - **"EQ unavailable" or no visualizer:** you're playing radio or using AirPlay. Both work for songs on the iPhone, headphones and Bluetooth.
+- **Audiobook sign-in says the return address isn't allowed:** ask the Audiobookshelf admin to add `bzide://oauth` to Allowed Mobile Redirect URIs (see Audiobooks).
+- **There's no password box for Audiobookshelf:** the server only allows single sign-on (or an API key); Bzide shows what the server offers.
 - **Downloads aren't starting:** they wait for Wi-Fi unless Settings > Downloads > Download over Cellular is on.
 - **Siri doesn't understand:** Siri needs Apple Intelligence, and the phrase must say "in Bzide" (say it "Bee-zide"). If Siri plays something from Apple Music instead, it probably misheard the app's name: try again, stressing "in Bee-zide".
 - **Everything looks wrong after changing lots of settings:** Settings > Restore Default Settings.

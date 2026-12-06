@@ -11,5 +11,7 @@ The source of truth for project progress: tick a milestone off when it is done, 
   - *Done 2026-10-11:* per-connection streaming quality, background downloads of albums and playlists, cover art disk cache with covers kept for downloads. On device: the Downloads checklist, offline artwork, Wi-Fi to cellular handoff, and seeking within a transcoded stream on cellular all passed. Not separately confirmed: hearing the 96 kbps drop, changing quality mid-track, and searching Downloaded (added later).
 - [x] **M5: CarPlay (simulator) and widgets.**
   - *Done 2026-10-24:* CarPlay used on real drives with no issues; the owner tested everything, including #27 (the car no longer starts the music on connecting). Widgets and controls in since #8. Follow-ups are their own issues (#28 CarPlay UX, #34 CarPlay Siri).
+- [ ] **Audiobooks (Gitea #47).** Audiobookshelf: connect (password, API key or any single sign-on), a Music | Audiobooks switch, shelves, all books, search, book pages, a player with chapters, speed, skip, bookmarks and sleep timer, progress sync, downloads and offline listening.
+  - *Built 2026-12-06,* package tests passing and the first device checks done (browsing, playing, bookmarks). Still to do: the Audiobooks device checklist in `docs/BEHAVIOR.md`, and the open items in `docs/ISSUES.md`. Not in this version: CarPlay, Siri and widgets for books, podcasts.
 - [ ] **M6: Daily-drive period.** Fix issues from `docs/ISSUES.md`.
 - [ ] **Later:** web client, then Android client, ported from `docs/BEHAVIOR.md`.
