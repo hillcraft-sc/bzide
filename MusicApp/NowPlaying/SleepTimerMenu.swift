@@ -7,6 +7,8 @@ import SwiftUI
 struct SleepTimerMenu: View {
     let timer: SleepTimer
     let isLive: Bool
+    /// What "End of Song" is called: a book stops at the end of a chapter.
+    var endTitle = "End of Song"
 
     var body: some View {
         Menu {
@@ -18,7 +20,7 @@ struct SleepTimerMenu: View {
                 Button(Self.title(minutes: minutes)) { timer.start(minutes: minutes) }
             }
             if !isLive {
-                Button("End of Song") { timer.startEndOfSong() }
+                Button(endTitle) { timer.startEndOfSong() }
             }
         } label: {
             label
@@ -50,7 +52,7 @@ struct SleepTimerMenu: View {
     private var accessibilityValue: String {
         switch timer.mode {
         case nil: "Off"
-        case .endOfSong: "Stops at the end of the song" + (timer.stopsIn(at: .now).map { ", \(Self.countdown($0)) left" } ?? "")
+        case .endOfSong: "Stops at the end of the \(endTitle.lowercased().replacingOccurrences(of: "end of ", with: ""))" + (timer.stopsIn(at: .now).map { ", \(Self.countdown($0)) left" } ?? "")
         case .minutes: "\(Self.countdown(timer.remaining(at: .now) ?? 0)) left"
         }
     }

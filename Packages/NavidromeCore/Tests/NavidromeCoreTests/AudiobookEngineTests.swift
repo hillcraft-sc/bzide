@@ -99,6 +99,43 @@ struct AudiobookEngineTests {
         #expect(player.setItemsCalls.last?.startPosition == 50)
     }
 
+    // MARK: Sleep timer
+
+    @Test func theSleepTimerCanStopAtTheEndOfAChapter() async {
+        let target = BookSleepTarget(engine: engine)
+        #expect(target.currentEntryID == nil)
+        engine.open(threeFileBook())
+        await startPlaying()
+        let first = target.currentEntryID
+        #expect(target.duration == 120)
+        // Stable while in the chapter; a different one in the next chapter.
+        #expect(target.currentEntryID == first)
+        engine.seek(to: 130)
+        #expect(target.currentEntryID != first)
+        #expect(target.position == 10)
+        #expect(target.duration == 130)
+
+        target.outputVolume = 0.4
+        #expect(player.volume == 0.4)
+        target.pause()
+        #expect(!engine.isPlaying)
+    }
+
+    @Test func endOfChapterPausesWhenTheNextChapterBegins() async {
+        let target = BookSleepTarget(engine: engine)
+        engine.open(threeFileBook())
+        await startPlaying()
+        engine.seek(to: 118)
+        let timer = SleepTimer(target: target, ticksItself: false)
+        timer.startEndOfSong()
+        timer.tick()
+        // The book plays on into the next chapter.
+        engine.seek(to: 121)
+        timer.tick()
+        #expect(timer.mode == nil)
+        #expect(!engine.isPlaying)
+    }
+
     // MARK: Loading and playing
 
     @Test func playingResumesInTheRightFileAtTheRightOffset() async {

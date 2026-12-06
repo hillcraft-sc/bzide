@@ -7,12 +7,14 @@ struct BookDetailView: View {
     let summary: BookSummary
     let engine: AudiobookEngine
     @State private var model: AudiobookDetailModel
+    @State private var bookmarks: AudiobookBookmarksModel
 
     init(client: AudiobookshelfClient, summary: BookSummary, engine: AudiobookEngine) {
         self.client = client
         self.summary = summary
         self.engine = engine
         _model = State(initialValue: AudiobookDetailModel(client: client, itemID: summary.id))
+        _bookmarks = State(initialValue: BookmarksCache.shared.model(client: client, itemID: summary.id))
     }
 
     var body: some View {
@@ -31,7 +33,8 @@ struct BookDetailView: View {
                 if let description = book.description, !description.isEmpty {
                     Section("About") { Text(description) }.themedRows(grouped: true)
                 }
-                if !book.chapters.isEmpty { chapters(book) }
+                BookBookmarksSection(book: book, engine: engine, model: bookmarks)
+                if !book.chapters.isEmpty { BookChaptersSection(book: book, engine: engine) }
             }
         }
         .themedList(grouped: true)
@@ -97,30 +100,6 @@ struct BookDetailView: View {
                 Text("\(bookTimeText(place)) in, \(Duration.seconds(book.duration - place).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))) left")
                     .font(.caption).foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-            }
-        }
-        .themedRows(grouped: true)
-    }
-
-    private func chapters(_ book: Book) -> some View {
-        Section("Chapters") {
-            ForEach(book.chapters) { chapter in
-                Button {
-                    engine.play(book, from: chapter.start)
-                } label: {
-                    HStack {
-                        // A symbol as well as emphasis: the current chapter isn't marked by color alone.
-                        if isCurrent(book), engine.currentChapter?.id == chapter.id {
-                            Image(systemName: "speaker.wave.2.fill").accessibilityLabel("Playing")
-                        }
-                        Text(chapter.title.isEmpty ? "Chapter \(chapter.id + 1)" : chapter.title)
-                        Spacer()
-                        Text(bookTimeText(chapter.start)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                    }
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Plays from \(bookTimeSpoken(chapter.start))")
             }
         }
         .themedRows(grouped: true)

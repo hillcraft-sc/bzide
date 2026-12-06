@@ -43,7 +43,7 @@ struct RootView: View {
         }
         .nowPlaying(isPresented: $isNowPlayingOpen) {
             if model.activePlayback?.source == .book {
-                BookNowPlayingView(engine: model.books, client: model.audiobooks.client)
+                BookNowPlayingView(engine: model.books, client: model.audiobooks.client, sleepTimer: model.bookSleepTimer)
             } else {
                 NowPlayingView(model: model, library: library)
             }

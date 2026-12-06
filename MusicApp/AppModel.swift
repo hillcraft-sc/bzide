@@ -65,6 +65,8 @@ final class AppModel {
             store: BookProgressStore(fileURL: file), nowPlaying: system.nowPlaying, clientVersion: version
         )
     }()
+    /// Stops a book at the end of the chapter, or after a while.
+    @ObservationIgnored lazy var bookSleepTimer = SleepTimer(target: BookSleepTarget(engine: books))
     /// Hands the player between music and a book. Exists while signed in.
     private(set) var activePlayback: ActivePlayback?
     private static let logger = Logger(subsystem: "MusicApp", category: "AppModel")
@@ -294,6 +296,7 @@ final class AppModel {
         }
         // The book stops too: nothing keeps playing behind the sign-in screen.
         books.stop()
+        bookSleepTimer.cancel()
         activePlayback = nil
         system.player.setItems([], startPosition: 0)
         // The lock screen would otherwise keep controls for an engine that's gone.

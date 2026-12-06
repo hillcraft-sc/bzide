@@ -57,6 +57,11 @@ public final class AudiobookEngine {
     @ObservationIgnored public var onWillStartPlayback: (@MainActor () -> Void)?
 
     public var duration: TimeInterval { book?.duration ?? 0 }
+    /// 0...1, 1 normal: lowered to fade out (the sleep timer).
+    public var outputVolume: Float {
+        get { player.volume }
+        set { player.volume = newValue }
+    }
     public var isPlaying: Bool { status == .playing || isActivating }
 
     /// The chapter `position` is in (the last one once past its end).

@@ -71,7 +71,11 @@ private extension String {
 struct BookNowPlayingView: View {
     let engine: AudiobookEngine
     let client: AudiobookshelfClient?
+    let sleepTimer: SleepTimer
     @Environment(\.dismiss) private var dismiss
+    @State private var isContentsOpen = false
+    /// Made for the book playing; a different book gets its own.
+    @State private var bookmarks: AudiobookBookmarksModel?
     /// While the scrubber is being dragged, where it is (the engine's position keeps moving).
     @State private var scrubbing: Double?
 
@@ -91,11 +95,39 @@ struct BookNowPlayingView: View {
             titles
             scrubber
             transport
-            speedMenu
+            HStack(spacing: 24) {
+                speedMenu
+                SleepTimerMenu(timer: sleepTimer, isLive: false, endTitle: "End of Chapter").labelStyle(.tapTarget)
+                Button("Add Bookmark", systemImage: "bookmark") { addBookmark() }
+                    .labelStyle(.tapTarget)
+                Button("Chapters and Bookmarks", systemImage: "list.bullet") { isContentsOpen = true }
+                    .labelStyle(.tapTarget)
+            }
+            .buttonStyle(.borderless)
             Spacer(minLength: 0)
         }
         .padding()
+        .task(id: engine.book?.id) { makeBookmarks() }
+        .sheet(isPresented: $isContentsOpen) {
+            if let book = engine.book, let bookmarks {
+                BookContentsSheet(book: book, engine: engine, model: bookmarks)
+            }
+        }
         .accessibilityElement(children: .contain)
+    }
+
+    private func makeBookmarks() {
+        guard let client, let book = engine.book else { bookmarks = nil; return }
+        bookmarks = BookmarksCache.shared.model(client: client, itemID: book.id)
+    }
+
+    /// Named for the chapter, so the list says where each one is.
+    private func addBookmark() {
+        guard let bookmarks else { return }
+        let title = engine.currentChapter?.title.nonEmpty ?? "Bookmark"
+        let time = engine.position
+        Task { await bookmarks.add(at: time, title: title) }
+        UIAccessibility.post(notification: .announcement, argument: "Bookmark added at \(bookTimeSpoken(time))")
     }
 
     private var titles: some View {
