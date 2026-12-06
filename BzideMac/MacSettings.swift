@@ -23,11 +23,12 @@ struct MacSettings: View {
                 Tab("Equalizer", systemImage: "slider.vertical.3", value: "equalizer") { MacEqualizerPanel(equalizer: model.equalizer).padding() }
                 Group {
                     Tab("Wishlist", systemImage: "tag", value: "wishlist") { WishlistPane(library: library) }
+                    Tab("Data", systemImage: "externaldrive", value: "data") { MacDataPane(model: model, library: library) }
                     Tab("Audiobooks", systemImage: "books.vertical", value: "audiobooks") { AudiobooksPane(model: model) }
                 }
                 Tab("Help", systemImage: "questionmark.circle", value: "help") { MacHelpPane() }
             }
-            .frame(width: 960, height: 560)
+            .frame(width: 1040, height: 560)
         } else {
             ContentUnavailableView("Not Connected", systemImage: "gear", description: Text("Connect to a server in the main window first."))
                 .frame(width: 520, height: 320)
