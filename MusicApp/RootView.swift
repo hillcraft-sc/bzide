@@ -26,7 +26,7 @@ struct RootView: View {
             }
             Tab(value: RootTab.search, role: .search) {
                 NavigationStack {
-                    SearchView(library: library, focusRequest: searchFocusRequest)
+                    SearchTabHome(model: model, library: library, focusRequest: searchFocusRequest)
                         .libraryDestinations(library)
                 }
                 .queueOffer(library.queueSync)

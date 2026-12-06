@@ -2,26 +2,33 @@ import NavidromeCore
 import SwiftUI
 
 /// The Library tab with audiobooks chosen: Continue Listening and the other
-/// shelves, all books, and search. Opening a book comes with the player.
+/// shelves, all books, authors and series. (Search is the Search tab's.)
 struct AudiobookLibraryView: View {
-    let connection: AudiobookshelfConnection
-    let engine: AudiobookEngine
-    let downloads: BookDownloadManager
+    let model: AppModel
+    let library: Library
+
+    private var connection: AudiobookshelfConnection { model.audiobooks }
 
     var body: some View {
-        if let client = connection.client, let libraryID = connection.credentials?.libraryID {
-            AudiobookHomeContent(client: client, libraryID: libraryID, engine: engine, downloads: downloads)
-                // Another library (picked in Settings) is a fresh screen.
-                .id(libraryID)
-        } else {
-            List {
-                Section { LibrarySourcePicker() }
-                Section { ProgressView().frame(maxWidth: .infinity) }
+        Group {
+            if let client = connection.client, let libraryID = connection.credentials?.libraryID {
+                AudiobookHomeContent(client: client, libraryID: libraryID, engine: model.books, downloads: model.bookDownloads)
+                    // Another library (picked in Settings) is a fresh screen.
+                    .id(libraryID)
+            } else {
+                List {
+                    Section { LibrarySourcePicker() }
+                    Section { ProgressView().frame(maxWidth: .infinity) }
+                }
+                .themedList(grouped: true)
+                .navigationTitle("Library")
+                // The server's libraries aren't known until they're fetched.
+                .task { try? await connection.refreshLibraries() }
             }
-            .themedList(grouped: true)
-            .navigationTitle("Library")
-            // The server's libraries aren't known until they're fetched.
-            .task { try? await connection.refreshLibraries() }
+        }
+        // The same Settings button as the music Library.
+        .toolbar {
+            ToolbarItem { SettingsToolbarLink(model: model, library: library) }
         }
     }
 }
@@ -33,8 +40,6 @@ private struct AudiobookHomeContent: View {
     let downloads: BookDownloadManager
     @State private var home: AudiobookHomeModel
     @State private var list: AudiobookListModel
-    @State private var search: AudiobookSearchModel
-    @State private var query = ""
 
     init(client: AudiobookshelfClient, libraryID: String, engine: AudiobookEngine, downloads: BookDownloadManager) {
         self.downloads = downloads
@@ -43,14 +48,13 @@ private struct AudiobookHomeContent: View {
         self.engine = engine
         _home = State(initialValue: AudiobookHomeModel(client: client, libraryID: libraryID))
         _list = State(initialValue: AudiobookListModel(client: client, libraryID: libraryID))
-        _search = State(initialValue: AudiobookSearchModel(client: client, libraryID: libraryID))
     }
 
     var body: some View {
         List {
             Section { LibrarySourcePicker() }
             // Always offered, so books on the device can be reached without the server.
-            if !downloads.books.isEmpty, query.trimmingCharacters(in: .whitespaces).isEmpty {
+            if !downloads.books.isEmpty {
                 Section {
                     NavigationLink {
                         DownloadedBooksView(client: client, engine: engine, downloads: downloads)
@@ -60,21 +64,10 @@ private struct AudiobookHomeContent: View {
                 }
                 .themedRows(grouped: true)
             }
-            if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                shelves
-            } else {
-                searchResults
-            }
+            shelves
         }
         .themedList(grouped: true)
         .navigationTitle("Library")
-        .searchable(text: $query, prompt: "Search Audiobooks")
-        // A moment after the last keystroke, so typing doesn't ask once per letter.
-        .task(id: query) {
-            if !query.isEmpty { try? await Task.sleep(for: .milliseconds(300)) }
-            guard !Task.isCancelled else { return }
-            await search.search(query)
-        }
         .task { await home.load() }
         .refreshable { await home.load() }
     }
@@ -118,41 +111,6 @@ private struct AudiobookHomeContent: View {
                 }
             }
             .themedRows(grouped: true)
-        }
-    }
-
-    // MARK: - Search
-
-    @ViewBuilder private var searchResults: some View {
-        switch search.state {
-        case nil, .loading?:
-            Section { ProgressView().frame(maxWidth: .infinity) }
-        case .failed(let message)?:
-            Section { Text(message).foregroundStyle(.secondary) }
-        case .loaded(let results)?:
-            if !results.authors.isEmpty {
-                Section("Authors") {
-                    ForEach(results.authors) { author in
-                        NavigationLink {
-                            FilteredBooksView(
-                                title: author.name, client: client, libraryID: libraryID, engine: engine, downloads: downloads,
-                                filter: .author(author.id), sort: .title
-                            )
-                        } label: {
-                            AuthorRow(author: author)
-                        }
-                    }
-                }
-                .themedRows(grouped: true)
-            }
-            if results.books.isEmpty {
-                if results.authors.isEmpty { Section { Text("Nothing found.").foregroundStyle(.secondary) } }
-            } else {
-                Section("Books") {
-                    ForEach(results.books) { BookLink(client: client, book: $0, engine: engine, downloads: downloads) }
-                }
-                .themedRows(grouped: true)
-            }
         }
     }
 }

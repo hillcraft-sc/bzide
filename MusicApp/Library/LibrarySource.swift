@@ -39,7 +39,7 @@ struct LibraryHome: View {
 
     var body: some View {
         if model.audiobooks.isConnected, source == .audiobooks {
-            AudiobookLibraryView(connection: model.audiobooks, engine: model.books, downloads: model.bookDownloads)
+            AudiobookLibraryView(model: model, library: library)
         } else {
             LibraryView(model: model, library: library)
         }

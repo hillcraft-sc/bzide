@@ -32,15 +32,6 @@ struct LibraryView: View {
     private var layout: LibraryLayout { model.libraryLayout.layout }
     private var randomMix: RandomMixModel { library.randomMix }
 
-    /// The Debug Player, only in builds installed from Xcode (#24).
-    private var debugPlayer: (() -> AnyView)? {
-        #if DEBUG
-        { [model, library] in AnyView(DebugPlayerView(model: model, engine: library.engine)) }
-        #else
-        nil
-        #endif
-    }
-
     var body: some View {
         List {
             // Only once an Audiobookshelf server is connected.
@@ -90,27 +81,7 @@ struct LibraryView: View {
                 Button("Edit", systemImage: "rectangle.grid.1x3") { isEditing = true } // square.stack
             }
             ToolbarItem {
-                NavigationLink {
-                    SettingsView(
-                        settings: library.settings, equalizer: model.equalizer, engine: library.engine, downloads: library.downloads, history: library.history, wishlist: library.wishlist,
-                        appearance: model.appearance, profile: library.profile, account: model.account, audiobooks: model.audiobooks, bookEngine: model.books, signOut: model.signOut, restoreDefaults: model.restoreDefaultSettings,
-                        backup: BackupActions(make: model.makeBackup, isFromAnotherAccount: model.isFromAnotherAccount, restore: model.restore),
-                        debugPlayer: debugPlayer,
-                        stationSearch: { library.stationSearchModel() },
-                        makeStats: { library.statsModel() },
-                        refreshLibrary: { try await library.refreshLibrary() }
-                    )
-                } label: {
-                    // The user's Gravatar, if they've turned it on and one was found.
-                    // Drawn as a view, not a label icon, which the toolbar would flatten.
-                    if let avatar = library.profile.avatar {
-                        AvatarImage(data: avatar, side: 30)
-                            .accessibilityHidden(false)
-                            .accessibilityLabel("Settings")
-                    } else {
-                        Label("Settings", systemImage: "gear")
-                    }
-                }
+                SettingsToolbarLink(model: model, library: library)
             }
         }
         .alert("Find Stations Online", isPresented: $isAskingForStations) {
@@ -469,6 +440,46 @@ struct PlaylistsView: View {
         // A rename, share, delete or new playlist from anywhere shows here.
         .onChange(of: library.playlistEditor.revision) {
             Task { await model.load() }
+        }
+    }
+}
+
+/// The gear (or the user's picture) that opens Settings, on both the music and
+/// the audiobook Library.
+struct SettingsToolbarLink: View {
+    let model: AppModel
+    let library: Library
+
+    /// The Debug Player, only in builds installed from Xcode (#24).
+    private var debugPlayer: (() -> AnyView)? {
+        #if DEBUG
+        { [model, library] in AnyView(DebugPlayerView(model: model, engine: library.engine)) }
+        #else
+        nil
+        #endif
+    }
+
+    var body: some View {
+        NavigationLink {
+            SettingsView(
+                settings: library.settings, equalizer: model.equalizer, engine: library.engine, downloads: library.downloads, history: library.history, wishlist: library.wishlist,
+                appearance: model.appearance, profile: library.profile, account: model.account, audiobooks: model.audiobooks, bookEngine: model.books, signOut: model.signOut, restoreDefaults: model.restoreDefaultSettings,
+                backup: BackupActions(make: model.makeBackup, isFromAnotherAccount: model.isFromAnotherAccount, restore: model.restore),
+                debugPlayer: debugPlayer,
+                stationSearch: { library.stationSearchModel() },
+                makeStats: { library.statsModel() },
+                refreshLibrary: { try await library.refreshLibrary() }
+            )
+        } label: {
+            // The user's Gravatar, if they've turned it on and one was found.
+            // Drawn as a view, not a label icon, which the toolbar would flatten.
+            if let avatar = library.profile.avatar {
+                AvatarImage(data: avatar, side: 30)
+                    .accessibilityHidden(false)
+                    .accessibilityLabel("Settings")
+            } else {
+                Label("Settings", systemImage: "gear")
+            }
         }
     }
 }
