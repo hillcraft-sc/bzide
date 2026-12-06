@@ -146,7 +146,10 @@ struct MacArtistList: View {
                         NavigationLink {
                             MacArtistView(client: client, engine: engine, artist: artist)
                         } label: {
-                            Label { Text(artist.name) } icon: { MacArtworkView(coverArtID: artist.coverArtID, side: 32) }
+                            HStack(spacing: 10) {
+                                MacArtworkView(coverArtID: artist.coverArtID, side: 32)
+                                Text(artist.name)
+                            }
                         }
                     }
                 }
@@ -173,12 +176,13 @@ struct MacArtistView: View {
                 NavigationLink {
                     MacAlbumView(client: client, engine: engine, album: album)
                 } label: {
-                    Label {
+                    HStack(spacing: 12) {
+                        MacArtworkView(coverArtID: album.coverArtID, side: 40)
                         VStack(alignment: .leading) {
                             Text(album.name)
                             if let year = album.year { Text(String(year)).font(.caption).foregroundStyle(.secondary) }
                         }
-                    } icon: { MacArtworkView(coverArtID: album.coverArtID, side: 40) }
+                    }
                 }
             }
         }
@@ -204,12 +208,13 @@ struct MacAlbumGrid: View {
                 NavigationLink {
                     MacAlbumView(client: client, engine: engine, album: album)
                 } label: {
-                    Label {
+                    HStack(spacing: 12) {
+                        MacArtworkView(coverArtID: album.coverArtID, side: 40)
                         VStack(alignment: .leading) {
                             Text(album.name)
                             if let artist = album.artist { Text(artist).font(.caption).foregroundStyle(.secondary) }
                         }
-                    } icon: { MacArtworkView(coverArtID: album.coverArtID, side: 40) }
+                    }
                 }
             }
         }
