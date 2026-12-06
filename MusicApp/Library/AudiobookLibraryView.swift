@@ -199,26 +199,28 @@ struct BookListView: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem {
-                if showsSort {
-                Menu("Sort", systemImage: "arrow.up.arrow.down") {
-                    ForEach(AudiobookshelfClient.Sort.allCases, id: \.self) { sort in
-                        Button {
-                            Task { await model.setSort(sort) }
-                        } label: {
-                            // The current sort shows which way it runs; a tap flips it.
-                            if sort == model.sort {
-                                Label("\(sort.title), \(model.descending ? "Descending" : "Ascending")", systemImage: model.descending ? "chevron.down" : "chevron.up")
-                            } else {
-                                Text(sort.title)
-                            }
-                        }
-                    }
-                }
-                }
+            if showsSort {
+                ToolbarItem(placement: .primaryAction) { sortMenu }
             }
         }
         .task { if case .loading = model.state { await model.load() } }
+    }
+
+    /// The current sort shows which way it runs; a tap on it flips it.
+    private var sortMenu: some View {
+        Menu("Sort", systemImage: "arrow.up.arrow.down") {
+            ForEach(AudiobookshelfClient.Sort.allCases, id: \.self) { sort in
+                Button {
+                    Task { await model.setSort(sort) }
+                } label: {
+                    if sort == model.sort {
+                        Label("\(sort.title), \(model.descending ? "Descending" : "Ascending")", systemImage: model.descending ? "chevron.down" : "chevron.up")
+                    } else {
+                        Text(sort.title)
+                    }
+                }
+            }
+        }
     }
 }
 
