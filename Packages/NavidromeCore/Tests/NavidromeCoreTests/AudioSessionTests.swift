@@ -74,6 +74,7 @@ struct EngineAudioSessionTests {
     }
 }
 
+#if os(iOS)
 /// How AVAudioSession notification contents map to engine events.
 struct SystemAudioSessionParsingTests {
     @Test func systemDeactivationIsAnInterruption() {
@@ -104,3 +105,4 @@ struct SystemAudioSessionParsingTests {
         #expect(SystemAudioSession.routeChangeEvent(reason: nil, outputs: []) == nil)
     }
 }
+#endif

@@ -40,6 +40,7 @@ public protocol AudioSessionControlling: AnyObject {
     func activate(completion: @escaping @MainActor @Sendable (AudioSessionError?) -> Void)
 }
 
+#if os(iOS)
 /// `AudioSessionControlling` backed by the shared `AVAudioSession`.
 /// Lives for the app's lifetime.
 @MainActor
@@ -196,3 +197,19 @@ public final class SystemAudioSession: AudioSessionControlling {
     /// Bluetooth audio device).
     nonisolated static let autoplayPorts: Set<AVAudioSession.Port> = [.carAudio, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE]
 }
+#else
+/// macOS has no audio session: playing needs no claim on the output, and the
+/// system doesn't interrupt apps or hand them route-change hints the way iOS
+/// does (an unplugged output simply stops the player). So there is nothing to
+/// activate and no event to deliver.
+@MainActor
+public final class SystemAudioSession: AudioSessionControlling {
+    public var onEvent: (@MainActor (AudioSessionEvent) -> Void)?
+
+    public init() {}
+
+    public func activate(completion: @escaping @MainActor @Sendable (AudioSessionError?) -> Void) {
+        completion(nil)
+    }
+}
+#endif

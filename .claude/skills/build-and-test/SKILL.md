@@ -17,7 +17,7 @@ Known problem: `xcodebuild test` currently hangs from the command line on Xcode 
 
 Building the app needs Xcode's Metal Toolchain (the visualizer has a Metal shader); on a fresh machine install it once with `xcodebuild -downloadComponent MetalToolchain` or from Xcode > Settings > Components.
 
-Run the core package's tests on the iOS Simulator with `xcodebuild`, not with `swift test`. `swift test` builds for the macOS host, where `AVAudioSession` doesn't exist and the iOS-27-only platform setting doesn't apply, so `Playback/` won't compile there.
+Run the core package's tests with `xcodebuild`, not with `swift test`: on the iOS Simulator, and (since the macOS app, Gitea #48) on the Mac with `-destination 'platform=macOS'`. Code that needs `AVAudioSession` is iOS-only (`#if os(iOS)`); `SystemAudioSession` is an empty stand-in on Mac.
 ```
 # Core package (run from Packages/NavidromeCore)
 xcodebuild test -scheme NavidromeCore -destination 'platform=iOS Simulator,name=<an installed iOS 27 simulator>'

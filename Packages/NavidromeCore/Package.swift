@@ -5,7 +5,7 @@ import PackageDescription
 
 let package = Package(
     name: "NavidromeCore",
-    platforms: [.iOS(.v27)],
+    platforms: [.iOS(.v27), .macOS(.v27)],
     products: [
         .library(name: "NavidromeCore", targets: ["NavidromeCore"]),
     ],

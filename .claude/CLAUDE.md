@@ -33,7 +33,7 @@ Siri (`MusicApp/Siri/`), CarPlay (`MusicApp/CarPlay/`) and the widgets and contr
 ## Tech stack and targets
 
 - Swift, SwiftUI, Swift concurrency (async/await, actors). Use the `@Observable` macro for view state.
-- Minimum and target iOS: **27**. No backward compatibility: do not write availability checks (`#available`, `@available`) or fallbacks for older versions, and set the package's platform to iOS 27 as well. Use current APIs freely. Confirm with the owner before changing this.
+- Minimum and target iOS: **27**; the macOS app (Gitea #48, native, not Catalyst) targets macOS 27 and shares `NavidromeCore`, so keep iOS-only code (`AVAudioSession`, UIKit) out of the core or behind `#if os(iOS)`. No backward compatibility: do not write availability checks (`#available`, `@available`) or fallbacks for older versions, and set the package's platform to iOS 27 as well. Use current APIs freely. Confirm with the owner before changing this.
 - Your training data may predate parts of the iOS 27 SDK. When unsure whether an API exists or how it behaves, check Apple's current documentation instead of guessing, and flag anything you could not verify.
 - Audio: AVFoundation (`AVPlayer` / `AVQueuePlayer`), `AVAudioSession`, `MediaPlayer` (`MPNowPlayingInfoCenter`, `MPRemoteCommandCenter`).
 - No third-party dependencies without asking first. Prefer Apple frameworks.
