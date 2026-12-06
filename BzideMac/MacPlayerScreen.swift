@@ -202,6 +202,7 @@ struct MacLyricsScene: View {
     let library: Library
     let song: Song
     @State private var isShowingNoMore = false
+    @State private var clock = LyricsClock()
     private var engine: PlaybackEngine { library.engine }
 
     var body: some View {
@@ -216,14 +217,19 @@ struct MacLyricsScene: View {
             }
         }
         .overlay(alignment: .bottomLeading) {
-            if case .loaded = library.lyrics.state, library.settings.settings.findLyricsOnline {
-                Button(library.lyrics.isTryingAnother ? "Looking…" : "Wrong Lyrics?") {
-                    Task { if await library.lyrics.tryAnother() == .noMore { isShowingNoMore = true } }
+            if case .loaded(let lyrics) = library.lyrics.state {
+                HStack {
+                    if library.settings.settings.findLyricsOnline {
+                        Button(library.lyrics.isTryingAnother ? "Looking…" : "Wrong Lyrics?") {
+                            Task { if await library.lyrics.tryAnother() == .noMore { isShowingNoMore = true } }
+                        }
+                        .disabled(library.lyrics.isTryingAnother)
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(.white.opacity(0.15), in: .capsule)
+                    }
+                    if lyrics.isSynced { timingMenu }
                 }
-                .disabled(library.lyrics.isTryingAnother)
-                .buttonStyle(.plain)
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(.white.opacity(0.15), in: .capsule)
             }
         }
         .alert("No Other Lyrics", isPresented: $isShowingNoMore) {
@@ -240,33 +246,119 @@ struct MacLyricsScene: View {
         ContentUnavailableView(text, systemImage: symbol)
     }
 
+    /// Seconds earlier to show this song's lyrics (negative: later).
+    private var offset: TimeInterval { library.lyricsTiming.offset(for: song.id) }
+
     private func lines(_ lyrics: Lyrics) -> some View {
-        let current = lyrics.isSynced ? lyrics.lineIndex(at: engine.position) : nil
-        return ScrollViewReader { proxy in
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 26) {
-                    ForEach(lyrics.lines) { line in
-                        let distance = current.map { abs($0 - line.id) } ?? 0
-                        Text(line.isBreak ? " " : line.text)
-                            .font(.system(size: 34, weight: .bold))
-                            .foregroundStyle(.white.opacity(distance == 0 ? 1 : 0.45))
-                            .blur(radius: min(Double(distance) * 1.2, 5))
-                            .id(line.id)
-                            .onTapGesture { if let start = line.start { engine.seek(to: start) } }
-                            .animation(.easeInOut(duration: 0.35), value: distance)
+        // The current line is worked out ten times a second; only that line
+        // redraws every frame, to light its words as they're sung.
+        TimelineView(.periodic(from: .now, by: 0.1)) { timeline in
+            let time = clock.time(engine: engine, at: timeline.date) + offset
+            let current = lyrics.isSynced ? lyrics.lineIndex(at: time) : nil
+            ScrollViewReader { proxy in
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 26) {
+                        ForEach(lyrics.lines) { line in
+                            MacLyricLine(line: line, current: current, isSynced: lyrics.isSynced, clock: clock, engine: engine, offset: offset)
+                                .id(line.id)
+                                .contentShape(.rect)
+                                .onTapGesture { if let start = line.start { engine.seek(to: max(start - offset, 0)) } }
+                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 200)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 200)
-            }
-            .onChange(of: current) { _, line in
-                guard let line else { return }
-                withAnimation(.easeInOut(duration: 0.5)) { proxy.scrollTo(line, anchor: .center) }
-            }
-            .onAppear {
-                if let current { proxy.scrollTo(current, anchor: .center) }
+                .onChange(of: current, initial: true) { _, line in
+                    guard let line else { return }
+                    withAnimation(.easeInOut(duration: 0.5)) { proxy.scrollTo(line, anchor: .center) }
+                }
             }
         }
+    }
+
+    /// Nudges the lyrics earlier or later when they run behind or ahead of
+    /// the singing; remembered for the song.
+    private var timingMenu: some View {
+        let timing = library.lyricsTiming
+        let current = timing.offset(for: song.id)
+        return Menu {
+            Section("Lyrics out of step with the singing?") {
+                Button("Show Earlier (\u{2212}\(LyricsTiming.step.formatted()) s)", systemImage: "backward") { timing.earlier(song.id) }
+                Button("Show Later (+\(LyricsTiming.step.formatted()) s)", systemImage: "forward") { timing.later(song.id) }
+            }
+            if current != 0 {
+                Button("Reset Timing", systemImage: "arrow.counterclockwise") { timing.reset(song.id) }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "timer")
+                if let shift = LyricsTiming.describe(current) { Text(shift).font(.footnote.weight(.semibold)) }
+            }
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .padding(.horizontal, 12).padding(.vertical, 6)
+        .background(.white.opacity(0.15), in: .capsule)
+        .help("Lyrics timing")
+    }
+}
+
+/// One line of lyrics. The current one is bright and redraws every frame to
+/// light each word as it's sung, letter by letter; the rest are dim and softer
+/// the further they are. Unsynced lyrics are all plain.
+private struct MacLyricLine: View {
+    let line: Lyrics.Line
+    let current: Int?
+    let isSynced: Bool
+    let clock: LyricsClock
+    let engine: PlaybackEngine
+    let offset: TimeInterval
+
+    private var isCurrent: Bool { line.id == current }
+    private var distance: Int { abs(line.id - (current ?? line.id)) }
+
+    var body: some View {
+        Group {
+            if line.isBreak {
+                Color.clear.frame(height: 6)
+            } else if !isSynced {
+                Text(line.text).foregroundStyle(.white)
+            } else if isCurrent {
+                TimelineView(.animation) { timeline in
+                    Text(Self.lit(line, at: clock.time(engine: engine, at: timeline.date) + offset))
+                }
+            } else {
+                Text(line.text).foregroundStyle(.white.opacity(0.35))
+            }
+        }
+        .font(.system(size: 34, weight: .bold))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .blur(radius: isCurrent || !isSynced ? 0 : min(Double(distance), 4) * 0.8)
+        .animation(.easeOut(duration: 0.35), value: isCurrent)
+    }
+
+    /// The line with each letter as bright as how far the singing has got
+    /// through its word.
+    static func lit(_ line: Lyrics.Line, at time: TimeInterval) -> AttributedString {
+        guard !line.words.isEmpty else {
+            var whole = AttributedString(line.text)
+            whole.foregroundColor = .white
+            return whole
+        }
+        var result = AttributedString()
+        for (index, word) in line.words.enumerated() {
+            let progress = Lyrics.progress(of: word, at: time)
+            let letters = Array(word.text)
+            for (position, letter) in letters.enumerated() {
+                let lit = min(max(progress * Double(letters.count) - Double(position), 0), 1)
+                var piece = AttributedString(String(letter))
+                piece.foregroundColor = .white.opacity(0.6 + 0.4 * lit)
+                result += piece
+            }
+            if index < line.words.count - 1 { result += AttributedString(" ") }
+        }
+        return result
     }
 }
 
