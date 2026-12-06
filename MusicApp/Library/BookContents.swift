@@ -7,12 +7,19 @@ import SwiftUI
 final class BookmarksCache {
     static let shared = BookmarksCache()
     private var models: [String: AudiobookBookmarksModel] = [:]
+    /// Bookmarks made offline, shared by every book's list. Set by the app.
+    var outbox = BookmarkOutbox()
+
+    /// Reads every list again (after waiting bookmarks have been sent).
+    func reloadAll() async {
+        for model in Array(models.values) { await model.load() }
+    }
 
     func model(client: AudiobookshelfClient, itemID: String) -> AudiobookBookmarksModel {
         // A new sign-in makes a new client, so another account never sees these.
         let key = "\(ObjectIdentifier(client).hashValue)#\(itemID)"
         if let model = models[key] { return model }
-        let model = AudiobookBookmarksModel(client: client, itemID: itemID)
+        let model = AudiobookBookmarksModel(client: client, itemID: itemID, outbox: outbox)
         models[key] = model
         return model
     }
@@ -71,6 +78,10 @@ struct BookBookmarksSection: View {
                     HStack {
                         Text(bookmark.title.isEmpty ? "Bookmark" : bookmark.title)
                         Spacer()
+                        // Not by color alone: an icon says it hasn't reached the server yet.
+                        if model.isWaiting(bookmark) {
+                            Image(systemName: "icloud.slash").foregroundStyle(.secondary).accessibilityLabel("Waiting to send")
+                        }
                         Text(bookTimeText(bookmark.time)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }
                     .contentShape(.rect)

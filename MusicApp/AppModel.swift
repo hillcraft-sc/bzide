@@ -84,6 +84,12 @@ final class AppModel {
                 return await BookCoverLoader.shared.data(for: itemID, pixels: 900, client: client)
             }
         )
+        // Bookmarks made offline go out as soon as the network is back, and now.
+        system.network.observe { [weak self] in
+            guard let self else { return }
+            Task { await self.sendWaitingBookmarks() }
+        }
+        Task { await sendWaitingBookmarks() }
         // Failed or lost downloads start again as soon as the network is back.
         system.network.observe { [weak manager] in
             guard let manager else { return }
@@ -96,8 +102,22 @@ final class AppModel {
             self?.books.stop()
             self?.bookSleepTimer.cancel()
             manager.removeAll()
+            self?.bookmarkOutbox.removeAll()
         }
         return manager
+    }
+    /// Bookmarks made without a connection, until the server has them.
+    @ObservationIgnored lazy var bookmarkOutbox: BookmarkOutbox = {
+        let outbox = BookmarkOutbox(fileURL: try? BookmarkOutbox.applicationSupportFile())
+        BookmarksCache.shared.outbox = outbox
+        return outbox
+    }()
+    /// Sends waiting bookmarks, then refreshes the lists on screen.
+    func sendWaitingBookmarks() async {
+        // Made first, so the lists on screen share it even before a server is connected.
+        let outbox = bookmarkOutbox
+        guard let client = audiobooks.client else { return }
+        if await outbox.flush(using: client) > 0 { await BookmarksCache.shared.reloadAll() }
     }
     /// Stops a book at the end of the chapter, or after a while.
     @ObservationIgnored lazy var bookSleepTimer = SleepTimer(target: BookSleepTarget(engine: books))

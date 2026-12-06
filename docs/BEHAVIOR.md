@@ -479,7 +479,7 @@ An optional second library on the user's own Audiobookshelf (ABS) server (Gitea 
 ### Chapters, bookmarks and sleep timer
 
 - Chapters come from the server; tapping one plays from its start. The current one has a speaker icon.
-- Bookmarks are the server's (`/api/me/item/{id}/bookmark`), keyed by whole seconds: adding in the same second replaces. A change shows at once and is undone with a message if the server refuses it. Adding needs a connection. The book's page and the player show the same list.
+- Bookmarks are the server's (`/api/me/item/{id}/bookmark`), keyed by whole seconds: adding in the same second replaces. A change shows at once and is undone with a message if the server refuses it. Without a connection, a new bookmark is kept on the device (`BookmarkOutbox.json`) and shows in the list with a "Waiting to send" icon; it is sent, oldest first, when the network returns, at launch, and when the book's list opens. A connection problem stops the sending (the rest keep waiting); one the server refuses is dropped. Renaming or deleting a waiting bookmark happens on the device alone. Renaming or deleting one the server has still needs a connection. Disconnect forgets waiting bookmarks. The book's page and the player show the same list.
 - The sleep timer works as for music (see Sleep timer), with End of Chapter in place of End of Song: it fades over the last 4 seconds of the chapter and pauses as the next one begins. A book with no chapters counts as one chapter.
 
 ### Downloads
@@ -960,6 +960,7 @@ Run on a physical iPhone. Each line is one check; note failures in `docs/ISSUES.
 - [ ] Network recovery: while a book plays, turn on Airplane Mode for a few seconds and off: it shows Reconnecting… and carries on from the same place. Leave it off for half a minute: the book pauses with a message, and plays again by itself when the network is back. Wi-Fi to cellular mid-book: it keeps going.
 - [ ] Play an hour with the screen locked: it keeps playing. Phone call: pauses, resumes if it should. Unplug headphones: pauses. Switch Wi-Fi to cellular: keeps playing or recovers.
 - [ ] Play music, then a book: the music pauses. Play a song: the book pauses at its place and the lock screen follows. Sign out of the music server: the book stops.
+- [ ] Bookmarks offline: in Airplane Mode, Add Bookmark: it shows with the waiting icon and no error. Rename and delete one. Add another, force-quit and relaunch: it's still there. Turn the network on: the icon goes and the bookmark is in ABS's web player.
 - [ ] Add Bookmark in Now Playing: it shows at once on the book's page without leaving it, and in ABS's web player. Rename, delete, tap to play from it.
 - [ ] Sleep timer: a timed stop fades and pauses; End of Chapter pauses as the next chapter begins.
 - [ ] Download a book (progress shows), then use Airplane Mode: Library > Audiobooks > Downloaded opens it and it plays. Listen a minute, turn the network on: the place reaches ABS. The cover shows in the list, the book's page and the lock screen while offline.
