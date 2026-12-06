@@ -99,9 +99,9 @@ struct MacLibraryView: View {
     var body: some View {
         NavigationSplitView {
             List(LibrarySection.allCases, selection: $selection) { section in
-                Label(section.rawValue, systemImage: section.symbol).tag(section)
+                Label(section.rawValue, systemImage: section.symbol).font(.title3).padding(.vertical, 4).tag(section)
             }
-            .navigationSplitViewColumnWidth(min: 160, ideal: 200)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 240)
             .safeAreaInset(edge: .bottom) {
                 Button("Sign Out", role: .destructive) { model.signOut() }
                     .buttonStyle(.link).padding(8)
@@ -146,10 +146,11 @@ struct MacArtistList: View {
                         NavigationLink {
                             MacArtistView(client: client, engine: engine, artist: artist)
                         } label: {
-                            HStack(spacing: 10) {
-                                MacArtworkView(coverArtID: artist.coverArtID, side: 32)
-                                Text(artist.name)
+                            HStack(spacing: 14) {
+                                MacArtworkView(coverArtID: artist.coverArtID, side: 56)
+                                Text(artist.name).font(.title3)
                             }
+                            .padding(.vertical, 4)
                         }
                     }
                 }
@@ -176,11 +177,11 @@ struct MacArtistView: View {
                 NavigationLink {
                     MacAlbumView(client: client, engine: engine, album: album)
                 } label: {
-                    HStack(spacing: 12) {
-                        MacArtworkView(coverArtID: album.coverArtID, side: 40)
+                    HStack(spacing: 16) {
+                        MacArtworkView(coverArtID: album.coverArtID, side: 72)
                         VStack(alignment: .leading) {
-                            Text(album.name)
-                            if let year = album.year { Text(String(year)).font(.caption).foregroundStyle(.secondary) }
+                            Text(album.name).font(.title3)
+                            if let year = album.year { Text(String(year)).font(.body).foregroundStyle(.secondary) }
                         }
                     }
                 }
@@ -208,11 +209,11 @@ struct MacAlbumGrid: View {
                 NavigationLink {
                     MacAlbumView(client: client, engine: engine, album: album)
                 } label: {
-                    HStack(spacing: 12) {
-                        MacArtworkView(coverArtID: album.coverArtID, side: 40)
+                    HStack(spacing: 16) {
+                        MacArtworkView(coverArtID: album.coverArtID, side: 72)
                         VStack(alignment: .leading) {
-                            Text(album.name)
-                            if let artist = album.artist { Text(artist).font(.caption).foregroundStyle(.secondary) }
+                            Text(album.name).font(.title3)
+                            if let artist = album.artist { Text(artist).font(.body).foregroundStyle(.secondary) }
                         }
                     }
                 }
@@ -234,25 +235,27 @@ struct MacAlbumView: View {
 
     var body: some View {
         List {
-            HStack(spacing: 16) {
-                MacArtworkView(coverArtID: album.coverArtID, side: 140)
+            HStack(spacing: 24) {
+                MacArtworkView(coverArtID: album.coverArtID, side: 220)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(album.name).font(.title2.bold())
-                    if let artist = album.artist { Text(artist).foregroundStyle(.secondary) }
-                    if let year = album.year { Text(String(year)).font(.caption).foregroundStyle(.secondary) }
+                    Text(album.name).font(.largeTitle.bold())
+                    if let artist = album.artist { Text(artist).font(.title2).foregroundStyle(.secondary) }
+                    if let year = album.year { Text(String(year)).font(.title3).foregroundStyle(.secondary) }
                 }
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 12)
             if let error { Text(error).foregroundStyle(.secondary) }
             ForEach(Array(songs.enumerated()), id: \.element.id) { index, song in
                 HStack {
-                    Text(song.track.map(String.init) ?? "").foregroundStyle(.secondary).frame(width: 28, alignment: .trailing)
+                    Text(song.track.map(String.init) ?? "").foregroundStyle(.secondary).frame(width: 36, alignment: .trailing)
                     Text(song.title)
                     Spacer()
                     if let seconds = song.duration {
                         Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))).foregroundStyle(.secondary)
                     }
                 }
+                .font(.title3)
+                .padding(.vertical, 4)
                 .contentShape(Rectangle())
                 // Double-click plays the album from this song.
                 .onTapGesture(count: 2) { engine.play(songs: songs, startIndex: index) }
@@ -283,12 +286,12 @@ struct MacPlayerBar: View {
     var body: some View {
         if let song = engine.queue.current?.song {
             HStack(spacing: 16) {
-                MacArtworkView(coverArtID: song.coverArtID, side: 44)
+                MacArtworkView(coverArtID: song.coverArtID, side: 72)
                 VStack(alignment: .leading) {
-                    Text(song.title).lineLimit(1)
-                    if let artist = song.artist { Text(artist).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                    Text(song.title).font(.title3.bold()).lineLimit(1)
+                    if let artist = song.artist { Text(artist).font(.body).foregroundStyle(.secondary).lineLimit(1) }
                 }
-                .frame(minWidth: 160, alignment: .leading)
+                .frame(minWidth: 220, alignment: .leading)
                 Button("Previous", systemImage: "backward.fill") { engine.previous() }
                 Button(engine.status == .playing ? "Pause" : "Play", systemImage: engine.status == .playing ? "pause.fill" : "play.fill") {
                     engine.togglePlayPause()
@@ -301,8 +304,10 @@ struct MacPlayerBar: View {
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
-            .padding(.horizontal)
-            .padding(.vertical, 8)
+            .font(.title)
+            .controlSize(.large)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
             .background(.bar)
         }
     }

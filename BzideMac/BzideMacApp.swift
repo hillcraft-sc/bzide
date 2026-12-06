@@ -10,7 +10,7 @@ struct BzideMacApp: App {
     var body: some Scene {
         WindowGroup("Bzide") {
             MacRootView(model: model)
-                .frame(minWidth: 720, minHeight: 480)
+                .frame(minWidth: 960, minHeight: 640)
         }
         .commands {
             PlaybackCommands(model: model)
