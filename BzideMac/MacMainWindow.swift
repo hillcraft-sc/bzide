@@ -18,12 +18,16 @@ struct MacMainWindow: View {
     @State private var isSearchPresented = false
     @State private var isQueueShown = false
     @State private var isAskingForStations = false
-    @State private var playlists: LoadModel<[Playlist]>
+    @State private var renaming: Playlist?
+    @State private var renameText = ""
+    @State private var deleting: Playlist?
+    @State private var isNamingNew = false
+    @State private var newName = ""
 
-    init(model: AppModel, library: Library) {
-        self.model = model
-        self.library = library
-        _playlists = State(initialValue: library.playlistsModel())
+    private var editor: PlaylistEditor { library.playlistEditor }
+
+    private var playlists: [Playlist] {
+        if case .loaded(let all) = editor.playlists { all.filter { !editor.deletedIDs.contains($0.id) } } else { [] }
     }
 
     var body: some View {
@@ -59,8 +63,58 @@ struct MacMainWindow: View {
         } message: {
             Text("Spin the Dial finds stations on Radio Browser (radio-browser.info). Turning on Find Stations Online sends it the genre and settings for each spin, never your listening history.")
         }
-        .task { await playlists.load() }
+        .task { await editor.loadPlaylists() }
+        .onChange(of: editor.revision) { Task { await editor.loadPlaylists() } }
+        .alert("New Playlist", isPresented: $isNamingNew) {
+            TextField("Name", text: $newName)
+            Button("Create") { Task { await editor.create(named: newName, with: []) } }
+                .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("Rename Playlist", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Name", text: $renameText)
+            Button("Rename") {
+                if let playlist = renaming { Task { await editor.rename(playlist, to: renameText) } }
+            }
+            .disabled(renameText.trimmingCharacters(in: .whitespaces).isEmpty)
+            Button("Cancel", role: .cancel) {}
+        }
+        .confirmationDialog("Delete \"\(deleting?.name ?? "")\"?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { playlist in
+            Button("Delete Playlist", role: .destructive) {
+                if place == .playlist(playlist.id) { place = .albums }
+                Task { await editor.delete(playlist) }
+            }
+        } message: { _ in
+            Text("The playlist is deleted from your server. Its songs aren't touched.")
+        }
+        .alert("Couldn't Save Playlist", isPresented: Binding(get: { editor.error != nil && library.addToPlaylist.pending == nil }, set: { if !$0 { editor.dismissError() } })) {
+            Button("OK") { editor.dismissError() }
+        } message: {
+            Text(editor.error ?? "")
+        }
         .onReceive(NotificationCenter.default.publisher(for: .bzideFocusSearch)) { _ in isSearchPresented = true }
+    }
+
+    @ViewBuilder private func playlistMenu(_ playlist: Playlist) -> some View {
+        Button("Play", systemImage: "play.fill") { Task { await library.quickActions.perform(.play, on: .playlist(id: playlist.id)) } }
+        Button("Shuffle", systemImage: "shuffle") { Task { await library.quickActions.perform(.shuffle, on: .playlist(id: playlist.id)) } }
+        Button("Play Next", systemImage: "text.insert") { Task { await library.quickActions.perform(.playNext, on: .playlist(id: playlist.id)) } }
+        Button("Add to Queue", systemImage: "text.append") { Task { await library.quickActions.perform(.addToQueue, on: .playlist(id: playlist.id)) } }
+        Divider()
+        if let stored = library.downloads.collection(id: DownloadCollection.id(.playlist, serverID: playlist.id)) {
+            Button("Remove Download", systemImage: "trash") { library.downloads.remove(collectionID: stored.id) }
+        } else {
+            Button("Download", systemImage: "arrow.down.circle") { Task { await library.quickActions.perform(.download, on: .playlist(id: playlist.id)) } }
+        }
+        if editor.isOwned(playlist) {
+            Divider()
+            Button("Rename…", systemImage: "pencil") { renameText = playlist.name; renaming = playlist }
+            Toggle("Share Playlist", systemImage: "person.2", isOn: Binding(
+                get: { playlist.isPublic == true },
+                set: { shared in Task { await editor.setShared(playlist, shared) } }
+            ))
+            Button("Delete Playlist…", systemImage: "trash", role: .destructive) { deleting = playlist }
+        }
     }
 
     /// The song Song Info was asked for, if that's what's pending.
@@ -96,9 +150,20 @@ struct MacMainWindow: View {
                 Label("Downloads", systemImage: "arrow.down.circle").tag(Place.downloads)
                 Label("Wishlist", systemImage: "star.square.on.square").tag(Place.wishlist)
             }
-            Section("Playlists") {
-                ForEach(playlists.value ?? []) { playlist in
-                    Label(playlist.name, systemImage: "music.note.list").tag(Place.playlist(playlist.id))
+            Section {
+                ForEach(playlists) { playlist in
+                    Label(playlist.name.isEmpty ? "Untitled" : playlist.name, systemImage: "music.note.list")
+                        .tag(Place.playlist(playlist.id))
+                        .contextMenu { playlistMenu(playlist) }
+                }
+            } header: {
+                HStack {
+                    Text("Playlists")
+                    Spacer()
+                    Button("New Playlist", systemImage: "plus") { newName = ""; isNamingNew = true }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.plain)
+                        .help("New Playlist")
                 }
             }
         }

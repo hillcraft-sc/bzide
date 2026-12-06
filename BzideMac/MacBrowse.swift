@@ -76,32 +76,63 @@ struct MacArtistPage: View {
 struct MacPlaylistPage: View {
     let library: Library
     @State private var model: LoadModel<Playlist>
+    @State private var editor: PlaylistSongEditor
+    private let playlistID: String
 
     init(library: Library, playlistID: String) {
         self.library = library
+        self.playlistID = playlistID
         _model = State(initialValue: library.playlistModel(id: playlistID))
+        _editor = State(initialValue: library.playlistSongEditor(id: playlistID))
     }
 
     var body: some View {
         Group {
             if let playlist = model.value {
+                let songs = editor.shown(playlist.songs)
                 VStack(spacing: 0) {
                     HStack {
-                        Text(playlist.name).font(.title.bold())
+                        VStack(alignment: .leading) {
+                            Text(playlist.name).font(.title.bold())
+                            Text("\(songs.count) songs").foregroundStyle(.secondary)
+                        }
                         Spacer()
-                        Button("Play", systemImage: "play.fill") { library.engine.play(songs: playlist.songs) }
-                        Button("Shuffle", systemImage: "shuffle") { library.engine.playShuffled(playlist.songs) }
+                        if let error = editor.error { Text(error).font(.caption).foregroundStyle(.red) }
+                        Button("Play", systemImage: "play.fill") { library.engine.play(songs: songs) }
+                        Button("Shuffle", systemImage: "shuffle") { library.engine.playShuffled(songs) }
                     }
                     .controlSize(.large)
                     .padding(20)
                     Divider()
-                    MacSongTable(library: library, songs: playlist.songs)
+                    MacSongTable(library: library, songs: songs) { ids in
+                        AnyView(editActions(ids, in: songs, owned: library.playlistEditor.isOwned(playlist)))
+                    }
+                    .disabled(editor.isSaving)
                 }
             } else {
                 ProgressView()
             }
         }
         .task { await model.load() }
+    }
+
+    @ViewBuilder private func editActions(_ ids: Set<String>, in songs: [Song], owned: Bool) -> some View {
+        if owned {
+            let offsets = IndexSet(songs.indices.filter { ids.contains(songs[$0].id) })
+            Button("Move to Top", systemImage: "arrow.up.to.line") { move(offsets, to: 0, in: songs) }
+                .disabled(offsets.isEmpty || offsets.first == 0)
+            Button("Move Up", systemImage: "arrow.up") { move(offsets, to: max((offsets.first ?? 0) - 1, 0), in: songs) }
+                .disabled(offsets.isEmpty || offsets.first == 0)
+            Button("Move Down", systemImage: "arrow.down") { move(offsets, to: (offsets.last ?? 0) + 2, in: songs) }
+                .disabled(offsets.isEmpty || offsets.last == songs.count - 1)
+            Button("Remove from Playlist", systemImage: "minus.circle", role: .destructive) {
+                Task { await editor.remove(atOffsets: offsets, from: songs) { await model.load() } }
+            }
+        }
+    }
+
+    private func move(_ offsets: IndexSet, to destination: Int, in songs: [Song]) {
+        Task { await editor.move(fromOffsets: offsets, toOffset: destination, in: songs) { await model.load() } }
     }
 }
 
