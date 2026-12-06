@@ -960,7 +960,7 @@ Run on a physical iPhone. Each line is one check; note failures in `docs/ISSUES.
 - [ ] Audiobooks: shelves load; Continue Listening shows a book started in ABS's web player at its place. All Books sorts by each choice and flips on a second tap; search finds a book by title and author. Covers show.
 - [ ] Play a book: it plays; the mini player, Now Playing, lock screen and Control Center show the chapter and cover; skip back 15, skip forward 30, speed, and the scrubber work.
 - [ ] Settings > Audiobooks > Listening: change Skip Back and Skip Forward; the player's buttons say the new lengths (VoiceOver too), the lock screen's skip buttons jump that far, and the choice survives a relaunch. Playback Speed there and in the player stay the same.
-- [ ] Lock screen: skip back, skip forward and speed show; next and previous track don't. Headphone double and triple press: note what they do.
+- [x] Lock screen: skip back, skip forward and speed show; next and previous track don't. (2026-12-06; headphone buttons and taps vary by model and send whichever of these commands the model maps them to, so they aren't a test item.)
 - [ ] A multi-file book plays across a file boundary with no gap. Seeking into a later file works.
 - [ ] Play for over a minute, pause: ABS's web page shows the new place. Move the place in the web player, reopen the book: Bzide starts there. Finish a book, tap Play: it starts from the beginning.
 - [ ] Network recovery: while a book plays, turn on Airplane Mode for a few seconds and off: it shows Reconnecting… and carries on from the same place. Leave it off for half a minute: the book pauses with a message, and plays again by itself when the network is back. Wi-Fi to cellular mid-book: it keeps going.
