@@ -88,6 +88,7 @@ Favorited and rated songs show a small heart, and a face or their stars (such as
 - **History** (in Library) lists what you've played on this iPhone, by day. Filter by text or dates; set how long it's kept in Settings > Play History.
 - **Make Library yours:** tap **Edit** (top of Library) to show, hide and reorder what's there, including the rows of covers at the top: Recently Added, Recently Played, and Spin It Back (albums you love but haven't played in a while). They start collapsed: tap a heading to open it.
 - **The Shelf** (a row at the top of Library) suggests albums you own but have never played, a few each day. It uses the play counts your server keeps and what's in History on this iPhone; if your server doesn't report plays, the row stays empty. To include albums you haven't played for a while too, turn on **Include Albums Not Played in Years** in Settings > The Shelf and choose how many years.
+- **Stats for Nerds:** Settings > **Stats for Nerds** shows your library (songs, albums, artists, total length) and your listening (plays, time listened this week and in the last 30 days, your busiest time of day) with charts of plays per day and by time of day, and your top artists and albums. It counts plays from History on this iPhone. Turn on **Include Server Play Counts** at the bottom to use your server's counts, which cover every app and all time, for the play total and the top lists.
 
 ## Playlists
 

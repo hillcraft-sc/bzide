@@ -93,6 +93,7 @@ struct LibraryView: View {
                         backup: BackupActions(make: model.makeBackup, isFromAnotherAccount: model.isFromAnotherAccount, restore: model.restore),
                         debugPlayer: debugPlayer,
                         stationSearch: { library.stationSearchModel() },
+                        makeStats: { library.statsModel() },
                         refreshLibrary: { try await library.refreshLibrary() }
                     )
                 } label: {

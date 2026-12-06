@@ -37,6 +37,7 @@ Nothing in Bzide is shown by color alone:
 
 - Favorites show a filled heart. Ratings show a face (Meh, Like or Love) or a number of stars, and the Rate button's star is filled once something is rated.
 - The song that's playing has a speaker icon in the queue.
+- In Stats for Nerds, the top artists and albums have their play counts written on the bars, and each chart reads a spoken summary.
 - "EQ" and "EQ unavailable" are written out in Now Playing.
 - When you've chosen different lyrics with **Wrong lyrics?**, its button shows a checkmark as well as changing color.
 

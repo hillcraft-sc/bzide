@@ -380,6 +380,24 @@ final class Library {
         }
     }
 
+    /// The numbers for Stats for Nerds, from the library lists and History.
+    func statsModel() -> LoadModel<ListeningStats> {
+        LoadModel { [catalog, history, settings] () async throws(SubsonicError) in
+            let albums: [Album]
+            let artists: Int
+            do {
+                albums = try await catalog.albums()
+                artists = try await catalog.artistCount()
+            } catch let failure as SubsonicError {
+                throw failure
+            } catch {
+                throw .network(.unknown)
+            }
+            let (entries, includeServer) = await MainActor.run { (history.entries, settings.settings.statsIncludeServer) }
+            return ListeningStats.make(albums: albums, artistCount: artists, history: entries, includeServer: includeServer, now: .now)
+        }
+    }
+
     func genresModel() -> LoadModel<[Genre]> {
         LoadModel { [client] () async throws(SubsonicError) in Genre.forBrowsing(try await client.genres()) }
     }

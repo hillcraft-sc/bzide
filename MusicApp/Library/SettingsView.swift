@@ -20,6 +20,8 @@ struct SettingsView: View {
     let debugPlayer: (() -> AnyView)?
     /// Radio Browser's genres, for Spin the Dial's Genres.
     let stationSearch: () -> StationSearchModel
+    /// Stats for Nerds' numbers.
+    let makeStats: () -> LoadModel<ListeningStats>
     /// Fetches the library's lists again now.
     let refreshLibrary: () async throws -> Void
     @State private var refreshState = RefreshState.idle
@@ -306,6 +308,11 @@ struct SettingsView: View {
             .themedRows(grouped: true)
             Section {
                 NavigationLink {
+                    StatsView(makeModel: makeStats, settings: settings, downloads: downloads)
+                } label: {
+                    Label("Stats for Nerds", systemImage: "chart.bar.xaxis")
+                }
+                NavigationLink {
                     DocumentView("USER-GUIDE", title: "Help")
                 } label: {
                     Label("Help", systemImage: "questionmark.circle")
@@ -316,7 +323,7 @@ struct SettingsView: View {
                     Label("Privacy", systemImage: "hand.raised")
                 }
             } footer: {
-                Text("Help: how to use everything in Bzide. Privacy: what Bzide sends, to whom, and what it keeps on this iPhone.")
+                Text("Stats for Nerds: your library and your listening in numbers and charts. Help: how to use everything in Bzide. Privacy: what Bzide sends, to whom, and what it keeps on this iPhone.")
             }
             .themedRows(grouped: true)
             aboutSection

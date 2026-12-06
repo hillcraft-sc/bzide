@@ -92,6 +92,9 @@ public struct StreamingSettings: Codable, Sendable, Equatable {
     /// The Shelf (Gitea #53): `0` suggests albums never played; a number of
     /// years also suggests albums not played for that long.
     public var shelfYears: Int
+    /// Off by default: Stats for Nerds counts plays from this iPhone's
+    /// history only; on, it adds the server's play counts too (Gitea #54).
+    public var statsIncludeServer: Bool
 
     public init(
         wifiQuality: StreamQuality = .original, cellularQuality: StreamQuality = .kbps192,
@@ -100,7 +103,7 @@ public struct StreamingSettings: Codable, Sendable, Equatable {
         liveWeather: Bool = false, liveWeatherUsesLocation: Bool = true, liveWeatherCity: String = "", liveWeatherPlace: LiveWeatherPlace? = nil, liveWeatherSource: LiveWeatherProvider = .apple, spinTheDial: DialSettings = DialSettings(), volumeNormalization: VolumeNormalization = .off, keepSpinning: Bool = false,
         includeMehInMixes: Bool = false, myCutsIncludeFavorites: Bool = true, useSimplifiedRating: Bool = true,
         playWhenCarPlayConnects: Bool = false, markIncompleteAlbums: Bool = true, syncQueueWithServer: Bool = true,
-        shelfYears: Int = 0
+        shelfYears: Int = 0, statsIncludeServer: Bool = false
     ) {
         self.wifiQuality = wifiQuality
         self.cellularQuality = cellularQuality
@@ -128,10 +131,11 @@ public struct StreamingSettings: Codable, Sendable, Equatable {
         self.markIncompleteAlbums = markIncompleteAlbums
         self.syncQueueWithServer = syncQueueWithServer
         self.shelfYears = shelfYears
+        self.statsIncludeServer = statsIncludeServer
     }
 
     private enum CodingKeys: String, CodingKey {
-        case wifiQuality, cellularQuality, downloadOverCellular, downloadQuality, findLyricsOnline, wrongLyricsButton, sendPlaysToServer, showsVisualizer, findStationsOnline, lookUpSongsOnline, lookUpArtistsOnline, liveWeather, liveWeatherUsesLocation, liveWeatherCity, liveWeatherPlace, liveWeatherSource, spinTheDial, volumeNormalization, keepSpinning, includeMehInMixes, myCutsIncludeFavorites, useSimplifiedRating, playWhenCarPlayConnects, markIncompleteAlbums, syncQueueWithServer, shelfYears
+        case wifiQuality, cellularQuality, downloadOverCellular, downloadQuality, findLyricsOnline, wrongLyricsButton, sendPlaysToServer, showsVisualizer, findStationsOnline, lookUpSongsOnline, lookUpArtistsOnline, liveWeather, liveWeatherUsesLocation, liveWeatherCity, liveWeatherPlace, liveWeatherSource, spinTheDial, volumeNormalization, keepSpinning, includeMehInMixes, myCutsIncludeFavorites, useSimplifiedRating, playWhenCarPlayConnects, markIncompleteAlbums, syncQueueWithServer, shelfYears, statsIncludeServer
     }
 
     /// A setting missing from what was saved (added in a later version) takes its
@@ -165,6 +169,7 @@ public struct StreamingSettings: Codable, Sendable, Equatable {
         markIncompleteAlbums = (try? c.decodeIfPresent(Bool.self, forKey: .markIncompleteAlbums)) ?? defaults.markIncompleteAlbums
         syncQueueWithServer = (try? c.decodeIfPresent(Bool.self, forKey: .syncQueueWithServer)) ?? defaults.syncQueueWithServer
         shelfYears = min(max((try? c.decodeIfPresent(Int.self, forKey: .shelfYears)) ?? defaults.shelfYears, 0), 50)
+        statsIncludeServer = (try? c.decodeIfPresent(Bool.self, forKey: .statsIncludeServer)) ?? defaults.statsIncludeServer
     }
 }
 

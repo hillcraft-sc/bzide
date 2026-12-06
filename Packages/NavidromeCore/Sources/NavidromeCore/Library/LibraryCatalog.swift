@@ -87,6 +87,11 @@ public actor LibraryCatalog {
         return fetched
     }
 
+    /// How many artists the library has, for Stats for Nerds.
+    public func artistCount() async throws -> Int {
+        try await allArtists().count
+    }
+
     /// Every album, for Spin It Back.
     public func albums() async throws -> [Album] {
         try await allAlbums()
