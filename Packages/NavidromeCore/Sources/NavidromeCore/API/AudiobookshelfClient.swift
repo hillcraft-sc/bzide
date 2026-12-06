@@ -8,10 +8,16 @@ import os
 public struct AudiobookshelfTokens: Sendable, Equatable, Codable {
     public var accessToken: String
     public var refreshToken: String?
+    /// The server's older token, which never expires. Audio streams and
+    /// downloads use it: the player fixes its request headers when an item is
+    /// created, so a stream sent with the hour-long access token would stop
+    /// being accepted partway through a long book (checked on ABS 2.38).
+    public var streamToken: String?
 
-    public init(accessToken: String, refreshToken: String?) {
+    public init(accessToken: String, refreshToken: String?, streamToken: String? = nil) {
         self.accessToken = accessToken
         self.refreshToken = refreshToken
+        self.streamToken = streamToken
     }
 }
 
@@ -169,7 +175,7 @@ public actor AudiobookshelfClient {
             throw AudiobookshelfError.decoding("No token in the login answer")
         }
         return AudiobookshelfLogin(
-            tokens: AudiobookshelfTokens(accessToken: access, refreshToken: answer.user.refreshToken),
+            tokens: AudiobookshelfTokens(accessToken: access, refreshToken: answer.user.refreshToken, streamToken: answer.user.token),
             userID: answer.user.id,
             username: answer.user.username ?? "",
             defaultLibraryID: answer.userDefaultLibraryId,
@@ -388,6 +394,15 @@ public actor AudiobookshelfClient {
         "Bearer \(currentToken)"
     }
 
+    /// The header for audio requests (streams, downloads): the token that
+    /// doesn't expire, when the server gave one.
+    public func streamAuthorizationHeader() -> String {
+        switch auth {
+        case .apiKey(let key): "Bearer \(key)"
+        case .tokens(let tokens): "Bearer \(tokens.streamToken ?? tokens.accessToken)"
+        }
+    }
+
     // MARK: - Requests
 
     private var currentToken: String {
@@ -430,7 +445,10 @@ public actor AudiobookshelfClient {
             throw AudiobookshelfError.unauthorized
         }
         let refreshed = try Self.loginResult(from: data).tokens
-        let updated = AudiobookshelfTokens(accessToken: refreshed.accessToken, refreshToken: refreshed.refreshToken ?? refresh)
+        let updated = AudiobookshelfTokens(
+            accessToken: refreshed.accessToken, refreshToken: refreshed.refreshToken ?? refresh,
+            streamToken: refreshed.streamToken ?? tokens.streamToken
+        )
         auth = .tokens(updated)
         onTokensChanged?(updated)
     }

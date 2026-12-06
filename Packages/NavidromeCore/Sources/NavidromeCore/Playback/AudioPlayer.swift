@@ -8,12 +8,16 @@ public struct PlayerItem: Sendable, Equatable {
     public let isLive: Bool
     /// What to multiply the audio by (volume normalization); 1 for unchanged.
     public let gain: Float
+    /// Extra request headers, such as `Authorization` for a server that wants
+    /// credentials outside the URL (Audiobookshelf).
+    public let headers: [String: String]
 
-    public init(entryID: QueueEntry.ID, url: URL, isLive: Bool = false, gain: Float = 1) {
+    public init(entryID: QueueEntry.ID, url: URL, isLive: Bool = false, gain: Float = 1, headers: [String: String] = [:]) {
         self.entryID = entryID
         self.url = url
         self.isLive = isLive
         self.gain = gain
+        self.headers = headers
     }
 }
 

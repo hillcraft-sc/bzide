@@ -276,6 +276,22 @@ struct AudiobookshelfClientTests {
         #expect(request.url?.query == nil)
     }
 
+    @Test func audioRequestsUseTheTokenThatDoesNotExpire() async {
+        let withLegacy = AudiobookshelfTokens(accessToken: "access-1", refreshToken: "refresh-1", streamToken: "legacy-1")
+        #expect(await client(FakeTransport(), auth: .tokens(withLegacy)).streamAuthorizationHeader() == "Bearer legacy-1")
+        #expect(await client(FakeTransport()).streamAuthorizationHeader() == "Bearer access-1")
+        #expect(await client(FakeTransport(), auth: .apiKey("key-9")).streamAuthorizationHeader() == "Bearer key-9")
+    }
+
+    @Test func aRefreshKeepsTheStreamToken() async throws {
+        let refreshed = #"{"user":{"id":"u1","accessToken":"access-2","refreshToken":"refresh-2"}}"#
+        let transport = FakeTransport(.json("Unauthorized", status: 401), .json(refreshed), .json(#"{"libraries":[]}"#))
+        let start = AudiobookshelfTokens(accessToken: "access-1", refreshToken: "refresh-1", streamToken: "legacy-1")
+        let client = client(transport, auth: .tokens(start))
+        _ = try await client.libraries()
+        #expect(await client.streamAuthorizationHeader() == "Bearer legacy-1")
+    }
+
     @Test func anAPIKeyIsSentTheSameWay() async throws {
         let transport = FakeTransport(.json(#"{"libraries":[]}"#))
         let client = client(transport, auth: .apiKey("key-123"))

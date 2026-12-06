@@ -130,7 +130,14 @@ public final class AVQueueAudioPlayer: AudioPlayer {
     // MARK: - Items
 
     private func enqueue(_ item: PlayerItem) {
-        let avItem = AVPlayerItem(url: item.url)
+        // This key is exported by AVFoundation but not declared in the public
+        // headers (checked in the iOS 27.2 SDK), so it's undocumented, though
+        // other audiobook apps rely on it. If it ever stops working, streams
+        // from a server that wants a header would get 401s: audiobooks only.
+        // The public alternative is a token in the URL.
+        let avItem = item.headers.isEmpty
+            ? AVPlayerItem(url: item.url)
+            : AVPlayerItem(asset: AVURLAsset(url: item.url, options: ["AVURLAssetHTTPHeaderFieldsKey": item.headers]))
         let key = ObjectIdentifier(avItem)
         entryIDs[key] = item.entryID
         let gain = TapGain(item.gain)
