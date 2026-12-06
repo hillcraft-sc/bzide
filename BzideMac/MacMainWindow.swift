@@ -1,12 +1,9 @@
 import NavidromeCore
 import SwiftUI
 
-/// What the panel on the right shows.
-enum SidePanel { case queue, lyrics }
-
 /// Where the sidebar can go.
 private enum Place: Hashable {
-    case nowPlaying, albums, artists, favorites, genres, history
+    case albums, artists, favorites, genres, history
     case playlist(String)
     case radio, downloads, wishlist
 }
@@ -19,7 +16,9 @@ struct MacMainWindow: View {
     @State private var place: Place? = .albums
     @State private var searchText = ""
     @State private var isSearchPresented = false
-    @State private var sidePanel: SidePanel?
+    /// The player screen over the window, and the tab it last showed.
+    @State private var playerScreen: PlayerTab?
+    @State private var lastTab: PlayerTab = .lyrics
     @State private var path = NavigationPath()
     @State private var isAskingForStations = false
     @State private var renaming: Playlist?
@@ -46,20 +45,20 @@ struct MacMainWindow: View {
             }
             .id(place)
             .environment(\.macNavigator, MacNavigator(album: { go(to: $0) }, artist: { go(to: ArtistRoute(id: $0)) }))
-            .inspector(isPresented: Binding(get: { sidePanel != nil }, set: { if !$0 { sidePanel = nil } })) {
-                Group {
-                    switch sidePanel {
-                    case .queue, nil: MacQueuePanel(library: library)
-                    case .lyrics: MacLyricsPanel(library: library)
-                    }
-                }
-                .inspectorColumnWidth(min: 260, ideal: 320, max: 560)
-            }
         }
         .searchable(text: $searchText, isPresented: $isSearchPresented, placement: .sidebar, prompt: "Search")
-        MacPlayerBar(model: model, library: library, sidePanel: $sidePanel, openNowPlaying: { place = .nowPlaying; searchText = "" })
+        MacPlayerBar(model: model, library: library, playerScreen: $playerScreen, lastTab: lastTab)
             .environment(\.macNavigator, MacNavigator(album: { go(to: $0) }, artist: { go(to: ArtistRoute(id: $0)) }))
         }
+        .toolbar(playerScreen == nil ? .automatic : .hidden, for: .windowToolbar)
+        .overlay {
+            if playerScreen != nil {
+                MacPlayerScreen(model: model, library: library, tab: $playerScreen)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: playerScreen == nil)
+        .onChange(of: playerScreen) { _, tab in if let tab { lastTab = tab } }
         .sheet(item: Binding(get: { library.addToPlaylist.pending }, set: { library.addToPlaylist.pending = $0 })) {
             MacAddToPlaylistSheet(library: library, pending: $0)
         }
@@ -144,9 +143,6 @@ struct MacMainWindow: View {
 
     private var sidebar: some View {
         List(selection: $place) {
-            Section {
-                Label("Now Playing", systemImage: "play.circle").tag(Place.nowPlaying)
-            }
             Section("Library") {
                 Label("Albums", systemImage: "square.stack").tag(Place.albums)
                 Label("Artists", systemImage: "music.mic").tag(Place.artists)
@@ -221,7 +217,6 @@ struct MacMainWindow: View {
             MacSearchResults(library: library, query: searchText)
         } else {
             switch place ?? .albums {
-            case .nowPlaying: MacNowPlaying(model: model, library: library)
             case .albums: MacAlbumGrid(library: library)
             case .artists: MacArtists(library: library)
             case .favorites: MacFavorites(library: library)
@@ -242,13 +237,11 @@ struct MacMainWindow: View {
 struct MacPlayerBar: View {
     let model: AppModel
     let library: Library
-    @Binding var sidePanel: SidePanel?
-    let openNowPlaying: () -> Void
+    @Binding var playerScreen: PlayerTab?
+    let lastTab: PlayerTab
 
     private var engine: PlaybackEngine { library.engine }
     @State private var scrubPosition: Double?
-    @State private var isEqualizerShown = false
-    @State private var isVisualizerShown = false
     @Environment(\.macNavigator) private var navigator
 
     var body: some View {
@@ -261,9 +254,6 @@ struct MacPlayerBar: View {
         .padding(.vertical, 8)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
-        .sheet(isPresented: $isVisualizerShown) {
-            VisualizerView(model: model, engine: engine).frame(minWidth: 800, minHeight: 560)
-        }
     }
 
     // MARK: Left
@@ -292,7 +282,7 @@ struct MacPlayerBar: View {
 
     private var nowPlaying: some View {
         HStack(spacing: 10) {
-            Button(action: openNowPlaying) {
+            Button { playerScreen = lastTab } label: {
                 MacCover(library: library, coverArtID: engine.currentCoverArtID, corner: 4)
                     .frame(width: 44, height: 44)
             }
@@ -352,35 +342,11 @@ struct MacPlayerBar: View {
     private var tools: some View {
         HStack(spacing: 16) {
             if let song = engine.queue.current?.song {
-                Menu("More", systemImage: "ellipsis") {
-                    MacSongMenu(library: library, songs: [song])
-                    Divider()
-                    Menu("Sleep Timer", systemImage: "moon.zzz") {
-                        if library.sleepTimer.mode != nil {
-                            Button("Turn Off Timer") { library.sleepTimer.cancel() }
-                            Divider()
-                        }
-                        ForEach(SleepTimer.minuteChoices, id: \.self) { minutes in
-                            Button(minutes == 60 ? "1 Hour" : "\(minutes) Minutes") { library.sleepTimer.start(minutes: minutes) }
-                        }
-                        if !song.isLive { Button("End of Song") { library.sleepTimer.startEndOfSong() } }
-                    }
-                    if !song.isLive {
-                        Button("Equalizer…", systemImage: "slider.vertical.3") { isEqualizerShown = true }
-                    }
-                    Button("Visualizer", systemImage: "waveform") { isVisualizerShown = true }
-                }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .popover(isPresented: $isEqualizerShown, arrowEdge: .top) { MacEqualizerPanel(equalizer: model.equalizer) }
-                .help("More")
+                MacMoreMenu(model: model, library: library, song: song)
             }
-            Button("Lyrics", systemImage: "quote.bubble") { sidePanel = sidePanel == .lyrics ? nil : .lyrics }
-                .foregroundStyle(sidePanel == .lyrics ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            Button("Lyrics", systemImage: "quote.bubble") { playerScreen = .lyrics }
                 .help("Lyrics")
-            Button("Up Next", systemImage: "list.bullet") { sidePanel = sidePanel == .queue ? nil : .queue }
-                .foregroundStyle(sidePanel == .queue ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            Button("Up Next", systemImage: "list.bullet") { playerScreen = .queue }
                 .help("Up Next")
             MacAirPlayPicker().frame(width: 24, height: 24).help("AirPlay")
         }
@@ -391,53 +357,5 @@ struct MacPlayerBar: View {
 
     private func time(_ seconds: TimeInterval) -> String {
         Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
-    }
-}
-
-/// The queue: what's playing and what's next. Double-click to jump.
-struct MacQueuePanel: View {
-    let library: Library
-    private var engine: PlaybackEngine { library.engine }
-
-    var body: some View {
-        List {
-            if let current = engine.queue.current {
-                Section("Now Playing") { row(current) }
-            }
-            Section("Up Next") {
-                ForEach(engine.queue.upNext) { entry in
-                    row(entry)
-                        .onTapGesture(count: 2) { engine.jump(to: entry.id) }
-                        .contextMenu {
-                            Button("Remove from Queue", systemImage: "minus.circle") { engine.removeFromQueue(entry.id) }
-                        }
-                }
-            }
-        }
-        .listStyle(.inset)
-    }
-
-    private func row(_ entry: QueueEntry) -> some View {
-        HStack(spacing: 10) {
-            MacCover(library: library, coverArtID: entry.song.coverArtID, corner: 4)
-                .frame(width: 36, height: 36)
-            VStack(alignment: .leading) {
-                Text(entry.song.title).lineLimit(1)
-                Text(entry.song.artist ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
-        }
-    }
-}
-
-/// The lyrics of the song playing, in the panel on the right.
-struct MacLyricsPanel: View {
-    let library: Library
-
-    var body: some View {
-        if let song = library.engine.queue.current?.song {
-            MacLyrics(library: library, song: song)
-        } else {
-            ContentUnavailableView("Nothing Playing", systemImage: "quote.bubble")
-        }
     }
 }
