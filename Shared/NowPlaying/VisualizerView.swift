@@ -473,13 +473,19 @@ struct VisualizerView: View {
             }
             #if DEBUG
             if style == .liveWeather {
+                // Inline, like the style list: a submenu inside this menu closed
+                // itself on the Mac as the visualization redrew behind it.
                 Section("Debug: Weather") {
                     Picker("Weather", selection: $liveWeatherDebug.weather) {
                         ForEach(LiveWeatherDebug.Weather.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
+                    .pickerStyle(.inline)
+                }
+                Section("Debug: Time") {
                     Picker("Time", selection: $liveWeatherDebug.time) {
                         ForEach(LiveWeatherDebug.Time.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
+                    .pickerStyle(.inline)
                 }
             }
             #endif
