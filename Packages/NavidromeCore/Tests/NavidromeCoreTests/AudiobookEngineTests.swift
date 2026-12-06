@@ -117,6 +117,28 @@ struct AudiobookEngineTests {
         #expect(second?.headers.isEmpty == true)
     }
 
+    // MARK: Skip lengths
+
+    @Test func skipLengthsAreSavedAndShownOnTheLockScreen() async {
+        engine.open(threeFileBook())
+        await startPlaying()
+        engine.skipBackInterval = 45
+        engine.skipForwardInterval = 90
+        #expect(defaults.double(forKey: AudiobookEngine.skipBackKey) == 45)
+        #expect(nowPlaying.latest?.skipBackInterval == 45)
+        #expect(nowPlaying.latest?.skipForwardInterval == 90)
+        engine.seek(to: 10)
+        engine.skipForward()
+        #expect(engine.position == 100)
+        engine.skipBack()
+        #expect(engine.position == 55)
+    }
+
+    @Test func aSavedValueOutsideTheChoicesIsStillOffered() {
+        #expect(AudiobookEngine.choices(AudiobookEngine.skipBackChoices, including: 15) == AudiobookEngine.skipBackChoices)
+        #expect(AudiobookEngine.choices(AudiobookEngine.skipBackChoices, including: 20) == [10, 15, 20, 30, 45, 60])
+    }
+
     // MARK: Network recovery
 
     /// The entry the player is playing now.

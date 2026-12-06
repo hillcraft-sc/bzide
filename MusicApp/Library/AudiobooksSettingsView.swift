@@ -6,6 +6,7 @@ import SwiftUI
 /// of it shows elsewhere in the app until a server is connected.
 struct AudiobooksSettingsView: View {
     let connection: AudiobookshelfConnection
+    let engine: AudiobookEngine
     @State private var address = ""
     @State private var server: (url: URL, info: AudiobookshelfServerInfo)?
     @State private var method = Method.password
@@ -223,5 +224,25 @@ struct AudiobooksSettingsView: View {
             Text("Your books and where you are in each one stay on your server. Bzide sends it what you play, the same as the Audiobookshelf apps do, and nothing anywhere else.")
         }
         .task { try? await connection.refreshLibraries() }
+
+        Section {
+            Picker("Skip Back", selection: Binding(get: { engine.skipBackInterval }, set: { engine.skipBackInterval = $0 })) {
+                ForEach(AudiobookEngine.choices(AudiobookEngine.skipBackChoices, including: engine.skipBackInterval), id: \.self) {
+                    Text("\(Int($0)) seconds").tag($0)
+                }
+            }
+            Picker("Skip Forward", selection: Binding(get: { engine.skipForwardInterval }, set: { engine.skipForwardInterval = $0 })) {
+                ForEach(AudiobookEngine.choices(AudiobookEngine.skipForwardChoices, including: engine.skipForwardInterval), id: \.self) {
+                    Text("\(Int($0)) seconds").tag($0)
+                }
+            }
+            Picker("Playback Speed", selection: Binding(get: { engine.rate }, set: { engine.rate = $0 })) {
+                ForEach(AudiobookEngine.speedChoices, id: \.self) { Text(BookNowPlayingView.speedText($0)).tag($0) }
+            }
+        } header: {
+            Text("Listening")
+        } footer: {
+            Text("The skip buttons in the player and on the lock screen jump this far. Speed is also changed in the player, and Bzide remembers it.")
+        }
     }
 }

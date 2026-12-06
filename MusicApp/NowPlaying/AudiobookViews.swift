@@ -79,7 +79,7 @@ struct BookNowPlayingView: View {
     /// While the scrubber is being dragged, where it is (the engine's position keeps moving).
     @State private var scrubbing: Double?
 
-    private static let speeds: [Float] = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
+    private static let speeds = AudiobookEngine.speedChoices
 
     var body: some View {
         VStack(spacing: 20) {

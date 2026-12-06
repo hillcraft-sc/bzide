@@ -13,6 +13,7 @@ struct SettingsView: View {
     @Bindable var profile: ProfileModel
     let account: AccountSummary?
     let audiobooks: AudiobookshelfConnection
+    let bookEngine: AudiobookEngine
     let signOut: () -> Void
     let restoreDefaults: () -> Void
     let backup: BackupActions
@@ -129,7 +130,7 @@ struct SettingsView: View {
             }
             Section {
                 NavigationLink {
-                    AudiobooksSettingsView(connection: audiobooks)
+                    AudiobooksSettingsView(connection: audiobooks, engine: bookEngine)
                 } label: {
                     HStack {
                         Label("Audiobooks", systemImage: "books.vertical")

@@ -219,6 +219,7 @@ Your login is kept in the iPhone's Keychain, like your music server's. **Disconn
 - Tap a book to see its details, then **Play** (or **Resume**). The mini player and Now Playing work for the book: chapters, skip back and forward, and a **speed** from 0.5× to 3×, which Bzide remembers.
 - Bzide keeps your place on the server as you listen, so Audiobookshelf's web page and apps show it, and picks up wherever you left off in any of them. Listening without a connection is saved and sent later.
 - **Chapters and bookmarks:** the list button in Now Playing opens them. **Add Bookmark** saves the place, named for the chapter; tap a bookmark to play from it, swipe to delete, long-press to rename. Bookmarks are on the server, so other apps see them.
+- **Skip lengths and speed:** Settings > Audiobooks > **Listening** sets how far Skip Back (10 to 60 seconds) and Skip Forward (10 to 90) jump, in the player and on the lock screen, and the speed.
 - **Sleep timer:** the moon button offers 15, 30, 45 minutes, 1 hour, or **End of Chapter**.
 - Starting a book pauses your music (the queue stays), and starting music pauses the book where it was. The lock screen shows the chapter and cover, with skip back, skip forward and speed.
 - Audiobooks aren't in CarPlay, Siri or the widgets yet.

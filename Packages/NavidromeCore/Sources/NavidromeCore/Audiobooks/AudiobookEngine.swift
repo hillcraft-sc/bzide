@@ -123,6 +123,18 @@ public final class AudiobookEngine {
     /// Server calls run one after another, so a close never overtakes a sync.
     @ObservationIgnored private var serverQueue: Task<Void, Never>?
 
+    /// What Settings and the player offer. A saved value outside these still
+    /// works (see `choices(_:including:)`).
+    public static let skipBackChoices: [TimeInterval] = [10, 15, 30, 45, 60]
+    public static let skipForwardChoices: [TimeInterval] = [10, 15, 30, 45, 60, 90]
+    public static let speedChoices: [Float] = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
+
+    /// `choices`, with `current` among them (in order) if it isn't already, so a
+    /// picker never has a selection it can't show.
+    public static func choices<Value: Comparable>(_ choices: [Value], including current: Value) -> [Value] {
+        choices.contains(current) ? choices : (choices + [current]).sorted()
+    }
+
     static let rateRange: ClosedRange<Float> = 0.5...3
     static let saveInterval: TimeInterval = 10
     static let syncInterval: TimeInterval = 20
