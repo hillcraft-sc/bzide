@@ -12,6 +12,7 @@ final class FakeAudioPlayer: AudioPlayer {
     private(set) var isPlaying = false
     private(set) var seeks: [TimeInterval] = []
     var volume: Float = 1
+    var rate: Float = 1
     private(set) var gains: [QueueEntry.ID: Float] = [:]
 
     func setGain(_ gain: Float, for entryID: QueueEntry.ID) {

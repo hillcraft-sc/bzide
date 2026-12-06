@@ -67,6 +67,10 @@ public protocol AudioPlayer: AnyObject {
     /// The player's own volume, 0...1 (1 is normal), on top of the system
     /// volume. For fades, such as the sleep timer's; kept across `rebuild()`.
     var volume: Float { get set }
+    /// How fast it plays, 1 is normal (for audiobooks: 0.5 to 3). Applies to
+    /// everything loaded, playing or not, and is kept across items and
+    /// `rebuild()`. Setting it while paused must not start playback.
+    var rate: Float { get set }
     /// Changes a loaded item's gain (volume normalization) at once, playing or
     /// not, without interrupting it. Unknown entries are ignored.
     func setGain(_ gain: Float, for entryID: QueueEntry.ID)

@@ -103,6 +103,17 @@ public final class AVQueueAudioPlayer: AudioPlayer {
         didSet { player.volume = volume }
     }
 
+    public var rate: Float = 1 {
+        didSet { applyRate() }
+    }
+
+    /// `defaultRate` is what `play()` starts at; assigning `player.rate` itself
+    /// would start a paused player, so that's only done while it's going.
+    private func applyRate() {
+        player.defaultRate = rate
+        if player.timeControlStatus != .paused { player.rate = rate }
+    }
+
     public func rebuild() {
         // Stop listening first, so tearing down the old player reports nothing.
         stopObservingPlayer()
@@ -112,6 +123,7 @@ public final class AVQueueAudioPlayer: AudioPlayer {
         pendingSeek = nil
         player = AVQueuePlayer()
         player.volume = volume
+        player.defaultRate = rate
         observePlayer()
     }
 
