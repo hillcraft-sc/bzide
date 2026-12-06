@@ -318,13 +318,13 @@ struct MacPlayerBar: View {
 
     private func favoriteStar(_ song: Song) -> some View {
         let isFavorite = library.stars.isStarred(.song(id: song.id), fromServer: song.isStarred)
-        return Button(isFavorite ? "Unfavorite" : "Favorite", systemImage: isFavorite ? "star.fill" : "star") {
+        return Button(isFavorite ? "Unfavorite" : "Favorite", systemImage: isFavorite ? "heart.fill" : "heart") {
             Task { await library.stars.toggle(.song(id: song.id), fromServer: song.isStarred) }
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.plain)
         .font(.caption)
-        .foregroundStyle(isFavorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.secondary))
+        .foregroundStyle(isFavorite ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
         .help(isFavorite ? "Remove from Favorites" : "Add to Favorites")
     }
 
