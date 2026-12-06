@@ -67,17 +67,7 @@ struct MacAlbumCell: View {
             Text(album.artist ?? "").font(.callout).foregroundStyle(.secondary).lineLimit(1)
         }
         .contentShape(.rect)
-        .contextMenu {
-            Button("Play", systemImage: "play.fill") { play(shuffled: false) }
-            Button("Shuffle", systemImage: "shuffle") { play(shuffled: true) }
-        }
-    }
-
-    private func play(shuffled: Bool) {
-        Task {
-            guard let full = await library.fullAlbum(id: album.id), !full.songs.isEmpty else { return }
-            if shuffled { library.engine.playShuffled(full.songs) } else { library.engine.play(songs: full.songs) }
-        }
+        .contextMenu { MacAlbumMenu(library: library, album: album) }
     }
 }
 

@@ -30,9 +30,7 @@ struct MacSongTable: View {
             .width(56)
         }
         .contextMenu(forSelectionType: String.self) { ids in
-            let chosen = songs.filter { ids.contains($0.id) }
-            Button("Play", systemImage: "play.fill") { library.engine.play(songs: chosen) }
-            Button("Play Next", systemImage: "text.insert") { library.engine.playNext(chosen) }
+            MacSongMenu(library: library, songs: songs.filter { ids.contains($0.id) })
         } primaryAction: { ids in
             if let id = ids.first, let index = songs.firstIndex(where: { $0.id == id }) {
                 library.engine.play(songs: songs, startIndex: index)

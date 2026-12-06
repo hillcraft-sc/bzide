@@ -44,6 +44,12 @@ struct MacMainWindow: View {
         .searchable(text: $searchText, isPresented: $isSearchPresented, placement: .sidebar, prompt: "Search")
         MacPlayerBar(library: library, isQueueShown: $isQueueShown) { place = .nowPlaying; searchText = "" }
         }
+        .sheet(item: Binding(get: { library.addToPlaylist.pending }, set: { library.addToPlaylist.pending = $0 })) {
+            MacAddToPlaylistSheet(library: library, pending: $0)
+        }
+        .sheet(item: Binding(get: { songInfo }, set: { if $0 == nil { library.info.pending = nil } })) {
+            MacSongInfo(song: $0)
+        }
         .alert("Find Stations Online", isPresented: $isAskingForStations) {
             Button("Turn On and Spin") {
                 library.settings.settings.findStationsOnline = true
@@ -55,6 +61,11 @@ struct MacMainWindow: View {
         }
         .task { await playlists.load() }
         .onReceive(NotificationCenter.default.publisher(for: .bzideFocusSearch)) { _ in isSearchPresented = true }
+    }
+
+    /// The song Song Info was asked for, if that's what's pending.
+    private var songInfo: Song? {
+        if case .song(let song) = library.info.pending { song } else { nil }
     }
 
     private var sidebar: some View {
