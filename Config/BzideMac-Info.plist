@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.erichebert.musicapp</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>bzide</string>
+			</array>
+		</dict>
+	</array>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Bee-zide</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>bee zide</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Bee-side</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>bee side</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Bzside</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>bee zide</string>
+		</dict>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>METNorwayContact</key>
+	<string>https://bzide.hillcraft-sc.com</string>
+	<key>MusicBrainzContact</key>
+	<string>https://bzide.hillcraft-sc.com</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoadsForMedia</key>
+		<true/>
+	</dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Weather (Live) shows the weather where you are. Your approximate location, rounded to about a kilometer, is sent to Apple Weather or MET Norway.</string>
+</dict>
+</plist>

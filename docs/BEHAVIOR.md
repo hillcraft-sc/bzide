@@ -993,3 +993,16 @@ Run on a physical iPhone. Each line is one check; note failures in `docs/ISSUES.
 - [x] Gapless: an album plays through its tracks with no gap. Quit and reopen: the queue comes back where it was.
 - [x] Switching the output to other speakers or headphones keeps playing on the new output (a Mac gives the app no "pause on unplug" hint).
 - [ ] Artwork: covers show beside artists and albums, large on an album's page, and in the player bar. Playing a song shows its cover in Control Center's Now Playing. Quit, go offline and reopen: covers already seen still show. A missing cover shows a music note.
+
+### macOS app: the shared screens (Gitea #48, parity step 2)
+The Mac app shows the iPhone's own screens (`Shared/`) in a Mac window: a sidebar (Library, Artists, Albums, Playlists, Genres, Favorites, Recently Played, Radio, Downloads, Wishlist, Search, and Audiobooks once Audiobookshelf is connected), the mini player along the bottom with Now Playing opening over it, and Settings in its own window (⌘,). Anything that works on the iPhone should work here; this list is what to check first.
+- [ ] Signed out: the Welcome screen asks what to connect; signing in (password, API key or single sign-on) shows the library.
+- [ ] Every sidebar item opens its screen, and the screens inside (an artist, an album, a playlist) open and go back.
+- [ ] Library: the carousels load, Edit changes what's shown, a tap plays.
+- [ ] Search (⌘F from anywhere) finds songs, albums and artists, and plays them.
+- [ ] Playing from any screen shows the mini player; clicking it opens Now Playing (controls, queue, lyrics, visualizer).
+- [ ] Favorites, ratings and the add-to-playlist menus work from right-click and the row menus.
+- [ ] Downloads: download an album, it plays offline; Radio plays a station; Wishlist and Recently Played open.
+- [ ] Settings (⌘,) opens its window with every section, and a change (theme, streaming quality) takes effect.
+- [ ] Audiobooks (when connected): the shelves, a book's page, playing with chapters and speed, bookmarks, the mini player.
+- [ ] Quit and reopen: signed in, the queue restored, the window as it was.

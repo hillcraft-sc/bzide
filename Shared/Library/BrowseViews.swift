@@ -451,15 +451,6 @@ struct SettingsToolbarLink: View {
     /// `nil` in the audiobook-only app, which has a shorter Settings.
     let library: Library?
 
-    /// The Debug Player, only in builds installed from Xcode (#24).
-    private func debugPlayer(_ library: Library) -> (() -> AnyView)? {
-        #if DEBUG
-        { [model, library] in AnyView(DebugPlayerView(model: model, engine: library.engine)) }
-        #else
-        nil
-        #endif
-    }
-
     var body: some View {
         if let library {
             fullSettings(library)
@@ -474,15 +465,7 @@ struct SettingsToolbarLink: View {
 
     private func fullSettings(_ library: Library) -> some View {
         NavigationLink {
-            SettingsView(
-                settings: library.settings, equalizer: model.equalizer, engine: library.engine, downloads: library.downloads, history: library.history, wishlist: library.wishlist,
-                appearance: model.appearance, profile: library.profile, account: model.account, audiobooks: model.audiobooks, bookEngine: model.books, signOut: model.signOut, restoreDefaults: model.restoreDefaultSettings,
-                backup: BackupActions(make: model.makeBackup, isFromAnotherAccount: model.isFromAnotherAccount, restore: model.restore),
-                debugPlayer: debugPlayer(library),
-                stationSearch: { library.stationSearchModel() },
-                makeStats: { library.statsModel() },
-                refreshLibrary: { try await library.refreshLibrary() }
-            )
+            FullSettingsView(model: model, library: library)
         } label: {
             // The user's Gravatar, if they've turned it on and one was found.
             // Drawn as a view, not a label icon, which the toolbar would flatten.
@@ -494,5 +477,33 @@ struct SettingsToolbarLink: View {
                 Label("Settings", systemImage: "gear")
             }
         }
+    }
+}
+
+/// Settings, built from the app's models: pushed from Library's toolbar on the
+/// iPhone, and the Settings window (⌘,) on a Mac.
+struct FullSettingsView: View {
+    let model: AppModel
+    let library: Library
+
+    /// The Debug Player, only in builds installed from Xcode (#24).
+    private func debugPlayer(_ library: Library) -> (() -> AnyView)? {
+        #if DEBUG
+        { [model, library] in AnyView(DebugPlayerView(model: model, engine: library.engine)) }
+        #else
+        nil
+        #endif
+    }
+
+    var body: some View {
+        SettingsView(
+            settings: library.settings, equalizer: model.equalizer, engine: library.engine, downloads: library.downloads, history: library.history, wishlist: library.wishlist,
+            appearance: model.appearance, profile: library.profile, account: model.account, audiobooks: model.audiobooks, bookEngine: model.books, signOut: model.signOut, restoreDefaults: model.restoreDefaultSettings,
+            backup: BackupActions(make: model.makeBackup, isFromAnotherAccount: model.isFromAnotherAccount, restore: model.restore),
+            debugPlayer: debugPlayer(library),
+            stationSearch: { library.stationSearchModel() },
+            makeStats: { library.statsModel() },
+            refreshLibrary: { try await library.refreshLibrary() }
+        )
     }
 }

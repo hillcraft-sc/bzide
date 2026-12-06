@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		000000000000000400000031 /* docs/PRIVACY.md in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000005000000A1 /* docs/PRIVACY.md */; };
+		000000000000000400000032 /* docs/USER-GUIDE.md in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000005000000A3 /* docs/USER-GUIDE.md */; };
 		000000000000000200000010 /* NavidromeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000200000020 /* NavidromeCore */; };
 		000000000000000200000011 /* NavidromeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000200000021 /* NavidromeCore */; };
 		000000000000000400000030 /* NavidromeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000400000020 /* NavidromeCore */; };
@@ -342,6 +344,8 @@
 		000000000000000400000005 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
+				000000000000000400000031 /* docs/PRIVACY.md in Resources */,
+				000000000000000400000032 /* docs/USER-GUIDE.md in Resources */,
 			);
 		};
 		6C1EC7E5308187D60026ADB3 /* Resources */ = {
@@ -652,6 +656,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/BzideMac-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Bzide;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
@@ -680,6 +685,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/BzideMac-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Bzide;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
