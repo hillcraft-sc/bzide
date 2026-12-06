@@ -75,13 +75,13 @@ struct MacPlayerScreen: View {
                     .frame(width: 40, height: 40)
                     .background(.white.opacity(0.15), in: .circle)
                     .contentShape(.circle)
-                    .padding(.leading, 28)
+                    .padding(.leading, 84)
                     .help("Close")
                 Spacer()
                 MacAirPlayPicker().frame(width: 28, height: 28)
             }
-            // Below the title bar's strip, where a click would drag the window instead.
-            .padding(.top, 44).padding(.trailing, 20)
+            // In line with the window's traffic lights, as in other Mac apps.
+            .padding(.top, 8).padding(.trailing, 16)
             Spacer()
             HStack {
                 Spacer()
