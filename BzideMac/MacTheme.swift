@@ -14,6 +14,12 @@ extension View {
         appTheme(appearance).modifier(MacThemeRoot())
     }
 
+    /// The theme's main background behind a window's content: the window's own
+    /// background doesn't always show through the detail column.
+    func macThemedContent() -> some View {
+        modifier(MacThemedContent())
+    }
+
     /// The theme's color behind a sidebar or bar; the Mac's material without one.
     func macThemedBar(sidebar: Bool = false) -> some View {
         modifier(MacThemedBar(sidebar: sidebar))
@@ -29,6 +35,16 @@ private struct MacThemeRoot: ViewModifier {
         content
             .scrollContentBackground(palette == nil ? .automatic : .hidden)
             .containerBackground(palette.map { Color($0.base) } ?? Color(nsColor: .windowBackgroundColor), for: .window)
+    }
+}
+
+private struct MacThemedContent: ViewModifier {
+    @Environment(\.themePalette) private var palette
+
+    func body(content: Content) -> some View {
+        content.background {
+            if let palette { Color(palette.base).ignoresSafeArea() }
+        }
     }
 }
 

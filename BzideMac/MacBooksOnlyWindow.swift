@@ -11,17 +11,24 @@ struct MacBooksOnlyWindow: View {
     @State private var searchText = ""
     @State private var foundBooks = false
 
+    private func row(_ title: String, _ symbol: String, _ target: Place) -> some View {
+        MacSidebarRow(title: title, symbol: symbol, isSelected: place == target) {
+            place = target
+            path = NavigationPath()
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             NavigationSplitView {
-                List(selection: Binding(get: { place }, set: { if let chosen = $0 { place = chosen; path = NavigationPath() } })) {
+                List {
                     Section("Audiobooks") {
-                        Label("Listen Now", systemImage: "headphones").tag(Place.booksHome)
-                        Label("All Books", systemImage: "books.vertical").tag(Place.allBooks)
-                        Label("Authors", systemImage: "person.2").tag(Place.authors)
-                        Label("Series", systemImage: "rectangle.stack").tag(Place.series)
+                        row("Listen Now", "headphones", .booksHome)
+                        row("All Books", "books.vertical", .allBooks)
+                        row("Authors", "person.2", .authors)
+                        row("Series", "rectangle.stack", .series)
                         if !model.bookDownloads.books.isEmpty {
-                            Label("Downloaded Books", systemImage: "arrow.down.circle").tag(Place.downloadedBooks)
+                            row("Downloaded Books", "arrow.down.circle", .downloadedBooks)
                         }
                     }
                 }
@@ -45,6 +52,7 @@ struct MacBooksOnlyWindow: View {
                         }
                 }
                 .id(place)
+                .macThemedContent()
             }
             .searchable(text: $searchText, placement: .sidebar, prompt: "Search Audiobooks")
             if model.books.book != nil { MacBookBar(model: model, isPlayerOpen: $isPlayerOpen) }

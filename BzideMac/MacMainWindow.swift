@@ -64,6 +64,7 @@ struct MacMainWindow: View {
                     }
             }
             .id(place)
+            .macThemedContent()
             .environment(\.macNavigator, MacNavigator(album: { go(to: $0) }, artist: { go(to: ArtistRoute(id: $0)) }))
         }
         .searchable(text: $searchText, isPresented: $isSearchPresented, placement: .sidebar, prompt: "Search")
@@ -197,14 +198,14 @@ struct MacMainWindow: View {
     }
 
     private var sidebar: some View {
-        List(selection: $place) {
+        List {
             Section("Library") {
-                Label("Home", systemImage: "house").tag(Place.home)
-                Label("Albums", systemImage: "square.stack").tag(Place.albums)
-                Label("Artists", systemImage: "music.mic").tag(Place.artists)
-                Label("Favorites", systemImage: "heart").tag(Place.favorites)
-                Label("Genres", systemImage: "guitars").tag(Place.genres)
-                Label("Recently Played", systemImage: "clock").tag(Place.history)
+                row("Home", "house", .home)
+                row("Albums", "square.stack", .albums)
+                row("Artists", "music.mic", .artists)
+                row("Favorites", "heart", .favorites)
+                row("Genres", "guitars", .genres)
+                row("Recently Played", "clock", .history)
             }
             Section("Mixes") {
                 mixButton("Random Mix", "shuffle", isBusy: library.randomMix.isLoading) { await library.randomMix.start() }
@@ -218,18 +219,18 @@ struct MacMainWindow: View {
                 }
             }
             Section("Discover") {
-                Label("Radio", systemImage: "dot.radiowaves.left.and.right").tag(Place.radio)
-                Label("Downloads", systemImage: "arrow.down.circle").tag(Place.downloads)
-                Label("Wishlist", systemImage: "star.square.on.square").tag(Place.wishlist)
+                row("Radio", "dot.radiowaves.left.and.right", .radio)
+                row("Downloads", "arrow.down.circle", .downloads)
+                row("Wishlist", "star.square.on.square", .wishlist)
             }
             if model.audiobooks.isConnected {
                 Section("Audiobooks") {
-                    Label("Listen Now", systemImage: "headphones").tag(Place.booksHome)
-                    Label("All Books", systemImage: "books.vertical").tag(Place.allBooks)
-                    Label("Authors", systemImage: "person.2").tag(Place.authors)
-                    Label("Series", systemImage: "rectangle.stack").tag(Place.series)
+                    row("Listen Now", "headphones", .booksHome)
+                    row("All Books", "books.vertical", .allBooks)
+                    row("Authors", "person.2", .authors)
+                    row("Series", "rectangle.stack", .series)
                     if !model.bookDownloads.books.isEmpty {
-                        Label("Downloaded Books", systemImage: "arrow.down.circle").tag(Place.downloadedBooks)
+                        row("Downloaded Books", "arrow.down.circle", .downloadedBooks)
                     }
                 }
             }
@@ -242,8 +243,7 @@ struct MacMainWindow: View {
             }
             Section {
                 ForEach(playlists) { playlist in
-                    Label(playlist.name.isEmpty ? "Untitled" : playlist.name, systemImage: "music.note.list")
-                        .tag(Place.playlist(playlist.id))
+                    row(playlist.name.isEmpty ? "Untitled" : playlist.name, "music.note.list", .playlist(playlist.id))
                         .contextMenu { playlistMenu(playlist) }
                 }
             } header: {
@@ -285,19 +285,14 @@ struct MacMainWindow: View {
         }
     }
 
+    /// A place to go: highlighted while it's showing.
+    private func row(_ title: String, _ symbol: String, _ target: Place) -> some View {
+        MacSidebarRow(title: title, symbol: symbol, isSelected: place == target) { place = target }
+    }
+
     /// A button that starts a mix playing, rather than a place to go.
     private func mixButton(_ title: String, _ symbol: String, isBusy: Bool, action: @escaping () async -> Void) -> some View {
-        Button {
-            Task { await action() }
-        } label: {
-            HStack {
-                Label(title, systemImage: symbol)
-                Spacer()
-                if isBusy { ProgressView().controlSize(.small) }
-            }
-        }
-        .buttonStyle(.plain)
-        .disabled(isBusy)
+        MacSidebarRow(title: title, symbol: symbol, isBusy: isBusy) { Task { await action() } }
     }
 
     @ViewBuilder private var page: some View {
