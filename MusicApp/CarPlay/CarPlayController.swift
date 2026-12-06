@@ -51,13 +51,15 @@ final class CarPlayController: NSObject, CPInterfaceControllerDelegate {
             guard let library = self?.model.library else { return }
             self?.pushAlbum(id: id, title: title, library)
         }
-        // Music's tabs, then Audiobooks (before Radio, which a car with few tabs drops first).
+        // Music's tabs together, then Audiobooks, a separate thing.
         var tabs: [CPListTemplate] = []
         if let library {
-            tabs += [albumsTab(library, title: "Recents", systemImage: "clock", sort: .recentlyPlayed), libraryTab(library)]
+            tabs += [
+                albumsTab(library, title: "Recents", systemImage: "clock", sort: .recentlyPlayed), libraryTab(library),
+                radioTab(library),
+            ]
         }
         if hasBooks { tabs.append(audiobooksTab()) }
-        if let library { tabs.append(radioTab(library)) }
         // The car decides how many tabs fit; the most used come first.
         let fitting = Array(tabs.prefix(max(CPTabBarTemplate.maximumTabCount, 1)))
         if fitting.count == 1, let only = fitting.first {

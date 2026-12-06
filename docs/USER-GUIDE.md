@@ -199,7 +199,7 @@ An artist's page shows their picture, a short biography and their albums. Turn o
 
 ## CarPlay
 
-Connect to CarPlay and open Bzide. The tabs are **Recents** (albums you've played lately), **Library**, **Audiobooks** (when you've connected an Audiobookshelf server) and **Radio**. A car that shows fewer tabs drops them from the end.
+Connect to CarPlay and open Bzide. The tabs are **Recents** (albums you've played lately), **Library** and **Radio**, then **Audiobooks** if you've connected an Audiobookshelf server. A car that shows fewer tabs drops them from the end.
 
 - **Library** starts with buttons for **Random Mix** and **Mix My Cuts**, then your **Top Rated** albums, then buttons for **Artists**, **Albums**, **Playlists**, **Favorites**, **Genres** and **Downloaded** (downloaded music plays even without a signal).
 - Lists start with **Shuffle**.
