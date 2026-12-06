@@ -133,6 +133,22 @@ final class AppModel {
         } catch {
             Self.logger.error("Couldn't read saved login: \(error.localizedDescription, privacy: .public)")
         }
+        // Audiobooks alone: no music login, but books still play and download.
+        if library == nil, audiobooks.isConnected { prepareBookServices() }
+    }
+
+    /// The settings shared by both libraries (such as Download over Cellular).
+    var streamingSettings: StreamingSettingsModel { system.settings }
+
+    /// Sets up what books need to play and download: handing the player between
+    /// music and books, and resuming downloads. Safe to run again; the
+    /// audiobook-only screens run it as they appear, as a server may have been
+    /// connected since launch.
+    func prepareBookServices() {
+        if activePlayback == nil { activePlayback = ActivePlayback(music: engine, books: books) }
+        // Made now, so iOS reconnects books that were downloading.
+        let bookDownloads = bookDownloads
+        Task { await bookDownloads.resume() }
     }
 
     private func bookCover(itemID: String) async -> UIImage? {
@@ -251,10 +267,9 @@ final class AppModel {
         // A car's own play as it connects is ignored unless this is on (#27).
         engine.playsWhenDeviceConnects = { [settings = system.settings] in settings.settings.playWhenCarPlayConnects }
         self.engine = engine
-        activePlayback = ActivePlayback(music: engine, books: books)
-        // Made now, so iOS reconnects books that were downloading.
-        let bookDownloads = bookDownloads
-        Task { await bookDownloads.resume() }
+        // A book already playing (the audiobook-only app) keeps the player.
+        activePlayback?.setMusic(engine)
+        prepareBookServices()
         library = Library(
             client: client, username: credentials.username, engine: engine, artwork: artwork,
             settings: system.settings, downloads: downloads, history: history
@@ -354,7 +369,8 @@ final class AppModel {
         // The book stops too: nothing keeps playing behind the sign-in screen.
         books.stop()
         bookSleepTimer.cancel()
-        activePlayback = nil
+        // Audiobooks, if connected, carry on without music.
+        activePlayback?.setMusic(nil)
         system.player.setItems([], startPosition: 0)
         // The lock screen would otherwise keep controls for an engine that's gone.
         system.nowPlaying.update(nil)

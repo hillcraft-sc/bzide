@@ -6,13 +6,15 @@ Bzide plays the music on your own Navidrome (or other Subsonic) server. This gui
 
 ### What you need
 
+Bzide plays from your own servers: **music** from a Navidrome (or other Subsonic-compatible) server, **audiobooks** from an Audiobookshelf server. You need at least one. Only audiobooks? That works: see "Using Bzide for audiobooks only" below.
+
 - **A music server** running Navidrome or another Subsonic-compatible server, with your music on it.
 - **Its address**, the one you'd type into a web browser to reach it, such as `https://music.example.com`. Ask whoever runs the server if you're not sure.
 - **Your username and password** for that server. Or, if your server offers them, an **API key** from its settings.
 
 ### Signing in
 
-1. Open Bzide. The sign-in screen appears.
+1. Open Bzide. It asks what to connect: **Music** or **Audiobooks**. Tap **Music**; the sign-in screen appears.
 2. Type the server's full address, starting with `https://` (or `http://`).
 3. Choose **Password** and enter your username and password, or choose **API Key** and paste a key from your server's settings.
 4. Tap **Sign in**.
@@ -22,6 +24,12 @@ Your login is saved securely on this iPhone, so you only do this once. If the ad
 **Tip:** an API key is the most private option. Your password never touches the phone.
 
 **No server yet?** Tap **Try the Demo** under the sign-in form. It signs you in to a sample library hosted by the Navidrome project, so you can see how Bzide plays, searches and looks before setting up your own. The demo is shared with everyone who tries it: favorites, ratings and playlists you change are seen by others, and your queue and plays aren't saved to it. To switch to your own server, go to **Settings > Sign Out**, then sign in as usual.
+
+### Using Bzide for audiobooks only
+
+On the first screen, tap **Audiobooks** and sign in to your Audiobookshelf server (see Audiobooks, Connecting). You don't need a music server. Bzide opens to your audiobooks, with the usual Library and Search tabs, the mini player and Now Playing. Settings is shorter: Appearance, Audiobooks, Download over Cellular, Help, Privacy and About.
+
+The **Music | Audiobooks** switch is still there. On Music it says **Connect a Music Server**; tap it (or use Settings > **Connect a Music Server**) and sign in as in "Signing in" above, and the whole music app appears, with your audiobooks as they were. Music can be added at any time, and signing out of music leaves the audiobooks connected. To start over, go to Settings > Audiobooks > **Disconnect**, which returns you to the first screen.
 
 ## Finding your way around
 

@@ -135,4 +135,62 @@ struct ActivePlaybackTests {
         #expect(music.status.isActive)
         #expect(nowPlaying.latest?.title == "Song 1")
     }
+
+    // MARK: Without a music server
+
+    private func booksOnly() -> (ActivePlayback, AudiobookEngine) {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let engine = AudiobookEngine(
+            player: player, audioSession: session, server: FakeAudiobookServer(),
+            store: BookProgressStore(fileURL: directory.appending(path: "BookProgress.json")), nowPlaying: nowPlaying,
+            defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard, clientVersion: "1.2"
+        )
+        return (ActivePlayback(music: nil, books: engine), engine)
+    }
+
+    @Test func withNoMusicServerTheBookHoldsTheLockScreenAtLaunch() async {
+        let (router, engine) = booksOnly()
+        #expect(router.source == .book)
+        engine.open(book())
+        engine.play()
+        await engine.settle()
+        nowPlaying.send(.skip(by: 30))
+        #expect(engine.position == 30)
+    }
+
+    @Test func connectingMusicWhileABookPlaysLeavesTheBookInCharge() async {
+        let (router, engine) = booksOnly()
+        engine.open(book())
+        engine.play()
+        await engine.settle()
+        router.setMusic(music)
+        #expect(router.source == .book)
+        nowPlaying.send(.skip(by: 30))
+        #expect(engine.position == 30)
+        // Music takes over when it plays.
+        music.play(songs: songs)
+        #expect(router.source == .music)
+        #expect(engine.status == .paused)
+    }
+
+    @Test func signingOutOfMusicLeavesTheBooksInCharge() async {
+        await playBook()
+        music.play(songs: songs)
+        #expect(router.source == .music)
+        router.setMusic(nil)
+        #expect(router.source == .book)
+        nowPlaying.send(.skip(by: 10))
+        #expect(books.position >= 10)
+    }
+
+    @Test func connectingMusicWithNoBookOpenMakesMusicTheHolder() {
+        let (router, _) = booksOnly()
+        #expect(router.source == .book)
+        router.setMusic(music)
+        #expect(router.source == .music)
+        music.play(songs: songs)
+        #expect(player.isPlaying)
+        #expect(nowPlaying.latest?.title == "Song 1")
+    }
 }

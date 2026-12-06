@@ -10,6 +10,7 @@ Bzide is built to work with the accessibility features in iOS. You can sign in (
 - Synced lyrics are read line by line. Double-tap a line to jump the song there.
 - Messages that appear on screen, such as one saying a song was added to a playlist, are read aloud.
 - Color choices in Settings say their name and whether they're chosen.
+- On the Welcome screen each choice reads as one item ("Music, Navidrome server, or try the demo"). The audiobook-only app reuses the same lists, switch, mini player and player, so their spoken names and tap areas are the ones described here.
 - In audiobooks, each book reads as one item with its title, author and length. The player's buttons say their skip lengths ("Skip Back 15 Seconds"), the position slider reads the time in the book, the speed reads as a value, and bookmarks offer Rename and Delete as actions. Adding a bookmark is announced.
 
 ## Easy to tap

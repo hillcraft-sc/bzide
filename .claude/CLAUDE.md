@@ -14,7 +14,7 @@ A native iOS music player for a self-hosted Navidrome server. The owner finds ex
 
 **Status:** see `docs/MILESTONES.md`, the source of truth for progress: tick a milestone off there when it is done, and check the repo itself rather than assuming. App name: **Bzide** (chosen 2026-10-12). It is what users see: the Home Screen name and the client name (`c`) sent to the server. Code, targets, folders, the bundle ID and internal identifiers (Keychain service, download session) keep the old `MusicApp` name on purpose; renaming them would sign the user out, orphan background downloads, or change signing.
 
-**Audiobooks (added 2026-12-06, Gitea #47):** the owner's Audiobookshelf library is in scope as a second, optional library. It is a parallel stack (`NavidromeCore/Audiobooks/`, `AudiobookshelfClient`) that shares the audio player, session and lock screen with music through `ActivePlayback`, and never touches the music engine's queue, scrobbling or sync. Playback reliability still comes first.
+**Audiobooks (added 2026-12-06, Gitea #47):** the owner's Audiobookshelf library is in scope as a second, optional library, and (Gitea #66) the app also works with only an Audiobookshelf server and no music server: `AppEntry` picks Welcome, the music app or the audiobook-only app (`BookOnlyRootView`, a shorter Settings, no CarPlay/Siri/widgets). Keep both paths working. It is a parallel stack (`NavidromeCore/Audiobooks/`, `AudiobookshelfClient`) that shares the audio player, session and lock screen with music through `ActivePlayback`, and never touches the music engine's queue, scrobbling or sync. Playback reliability still comes first.
 
 ## Principles
 

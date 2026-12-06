@@ -5,7 +5,6 @@ import SwiftUI
 /// shelves, all books, authors and series. (Search is the Search tab's.)
 struct AudiobookLibraryView: View {
     let model: AppModel
-    let library: Library
 
     private var connection: AudiobookshelfConnection { model.audiobooks }
 
@@ -28,7 +27,7 @@ struct AudiobookLibraryView: View {
         }
         // The same Settings button as the music Library.
         .toolbar {
-            ToolbarItem { SettingsToolbarLink(model: model, library: library) }
+            ToolbarItem { SettingsToolbarLink(model: model, library: model.library) }
         }
     }
 }

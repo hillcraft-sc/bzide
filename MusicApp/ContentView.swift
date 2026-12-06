@@ -1,16 +1,20 @@
 import NavidromeCore
 import SwiftUI
 
-/// Signed out: the sign-in form. Signed in: the library.
+/// Nothing connected: asks what to connect. A music server (with or without
+/// audiobooks): the library. Only an audiobook server: the audiobook-only app.
 struct ContentView: View {
     let model: AppModel
 
     var body: some View {
         Group {
-            if let library = model.library {
-                RootView(model: model, library: library)
-            } else {
-                SignInView(model: model)
+            switch AppEntry.screen(hasMusicServer: model.library != nil, hasBookServer: model.audiobooks.isConnected) {
+            case .music:
+                if let library = model.library { RootView(model: model, library: library) }
+            case .booksOnly:
+                BookOnlyRootView(model: model)
+            case .welcome:
+                WelcomeView(model: model)
             }
         }
         #if DEBUG

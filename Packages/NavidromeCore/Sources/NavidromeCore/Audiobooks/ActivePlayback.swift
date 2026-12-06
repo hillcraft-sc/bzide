@@ -13,28 +13,52 @@ public final class ActivePlayback {
         case book
     }
 
-    /// Music holds everything at launch (its engine sets itself up).
+    /// Music holds everything at launch (its engine sets itself up), unless
+    /// there is no music server: then the books do.
     public private(set) var source: Source = .music
 
-    @ObservationIgnored private let music: PlaybackEngine
+    @ObservationIgnored private var music: PlaybackEngine?
     @ObservationIgnored private let books: AudiobookEngine
 
-    public init(music: PlaybackEngine, books: AudiobookEngine) {
-        self.music = music
+    /// `music` is `nil` when only an audiobook server is connected.
+    public init(music: PlaybackEngine?, books: AudiobookEngine) {
         self.books = books
-        music.onWillStartPlayback = { [weak self] in self?.switchTo(.music) }
         books.onWillStartPlayback = { [weak self] in self?.switchTo(.book) }
+        setMusic(music)
+    }
+
+    /// A music server was connected (or signed out of) while the app runs.
+    /// A book that is playing keeps the player: a new music engine sets itself
+    /// up as the holder, so it is made to let go again.
+    public func setMusic(_ engine: PlaybackEngine?) {
+        music?.onWillStartPlayback = nil
+        music = engine
+        engine?.onWillStartPlayback = { [weak self] in self?.switchTo(.music) }
+        if let engine {
+            if source == .book, books.book != nil {
+                engine.yieldPlayback()
+                books.attach()
+            } else {
+                // Nothing is playing from a book: music, set up now, holds everything.
+                if source == .book { books.yieldPlayback() }
+                engine.attach()
+                source = .music
+            }
+        } else {
+            books.attach()
+            source = .book
+        }
     }
 
     private func switchTo(_ new: Source) {
         guard new != source else { return }
         switch new {
         case .book:
-            music.yieldPlayback()
+            music?.yieldPlayback()
             books.attach()
         case .music:
             books.yieldPlayback()
-            music.attach()
+            music?.attach()
         }
         source = new
     }

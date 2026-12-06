@@ -448,10 +448,11 @@ struct PlaylistsView: View {
 /// the audiobook Library.
 struct SettingsToolbarLink: View {
     let model: AppModel
-    let library: Library
+    /// `nil` in the audiobook-only app, which has a shorter Settings.
+    let library: Library?
 
     /// The Debug Player, only in builds installed from Xcode (#24).
-    private var debugPlayer: (() -> AnyView)? {
+    private func debugPlayer(_ library: Library) -> (() -> AnyView)? {
         #if DEBUG
         { [model, library] in AnyView(DebugPlayerView(model: model, engine: library.engine)) }
         #else
@@ -460,12 +461,24 @@ struct SettingsToolbarLink: View {
     }
 
     var body: some View {
+        if let library {
+            fullSettings(library)
+        } else {
+            NavigationLink {
+                BookOnlySettingsView(model: model)
+            } label: {
+                Label("Settings", systemImage: "gear")
+            }
+        }
+    }
+
+    private func fullSettings(_ library: Library) -> some View {
         NavigationLink {
             SettingsView(
                 settings: library.settings, equalizer: model.equalizer, engine: library.engine, downloads: library.downloads, history: library.history, wishlist: library.wishlist,
                 appearance: model.appearance, profile: library.profile, account: model.account, audiobooks: model.audiobooks, bookEngine: model.books, signOut: model.signOut, restoreDefaults: model.restoreDefaultSettings,
                 backup: BackupActions(make: model.makeBackup, isFromAnotherAccount: model.isFromAnotherAccount, restore: model.restore),
-                debugPlayer: debugPlayer,
+                debugPlayer: debugPlayer(library),
                 stationSearch: { library.stationSearchModel() },
                 makeStats: { library.statsModel() },
                 refreshLibrary: { try await library.refreshLibrary() }

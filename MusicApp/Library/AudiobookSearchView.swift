@@ -6,7 +6,8 @@ import SwiftUI
 /// choice never needs a trip back to Library.
 struct SearchTabHome: View {
     let model: AppModel
-    let library: Library
+    /// `nil` in the audiobook-only app.
+    let library: Library?
     let focusRequest: Int
     @AppStorage(LibrarySource.storageKey) private var source = LibrarySource.music
 
@@ -16,8 +17,10 @@ struct SearchTabHome: View {
         Group {
             if isAudiobooks {
                 AudiobookSearchTab(model: model, focusRequest: focusRequest)
-            } else {
+            } else if let library {
                 SearchView(library: library, focusRequest: focusRequest)
+            } else {
+                ConnectMusicPrompt(model: model, title: "Search", showsPicker: false)
             }
         }
         .safeAreaInset(edge: .top) {
