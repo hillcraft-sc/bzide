@@ -7,9 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		000000000000000400000030 /* NavidromeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000400000020 /* NavidromeCore */; };
 		000000000000000200000010 /* NavidromeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000200000020 /* NavidromeCore */; };
 		000000000000000200000011 /* NavidromeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000200000021 /* NavidromeCore */; };
+		000000000000000400000030 /* NavidromeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000400000020 /* NavidromeCore */; };
 		0000000000000005000000A2 /* docs/PRIVACY.md in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000005000000A1 /* docs/PRIVACY.md */; };
 		0000000000000005000000A4 /* docs/USER-GUIDE.md in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000005000000A3 /* docs/USER-GUIDE.md */; };
 		6C1EC7EA308187D60026ADB3 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C1EC7E9308187D60026ADB3 /* WidgetKit.framework */; };
@@ -49,12 +49,12 @@
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* MusicApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MusicApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000300000001 /* MusicAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MusicAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000400000120 /* Bzide.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bzide.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0000000000000005000000A1 /* docs/PRIVACY.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = docs/PRIVACY.md; sourceTree = "<group>"; };
 		0000000000000005000000A3 /* docs/USER-GUIDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "docs/USER-GUIDE.md"; sourceTree = "<group>"; };
 		6C1EC7E7308187D60026ADB3 /* BzideControlsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BzideControlsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		6C1EC7E9308187D60026ADB3 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = /System/Library/Frameworks/WidgetKit.framework; sourceTree = "<absolute>"; };
 		6C1EC7EB308187D60026ADB3 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = /System/Library/Frameworks/SwiftUI.framework; sourceTree = "<absolute>"; };
-		000000000000000400000120 /* Bzide.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bzide.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -97,17 +97,17 @@
 			path = MusicAppTests;
 			sourceTree = "<group>";
 		};
+		000000000000000400000002 /* BzideMac */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BzideMac;
+			sourceTree = "<group>";
+		};
 		6C1EC7ED308187D60026ADB3 /* BzideControls */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				6C1EC7FC308187D70026ADB3 /* Exceptions for "BzideControls" folder in "BzideControlsExtension" target */,
 			);
 			path = BzideControls;
-			sourceTree = "<group>";
-		};
-		000000000000000400000002 /* BzideMac */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = BzideMac;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -124,18 +124,18 @@
 			files = (
 			);
 		};
+		000000000000000400000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				000000000000000400000030 /* NavidromeCore in Frameworks */,
+			);
+		};
 		6C1EC7E4308187D60026ADB3 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
 				6C1EC7EC308187D60026ADB3 /* SwiftUI.framework in Frameworks */,
 				6C1EC7EA308187D60026ADB3 /* WidgetKit.framework in Frameworks */,
 				000000000000000200000011 /* NavidromeCore in Frameworks */,
-			);
-		};
-		000000000000000400000004 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			files = (
-				000000000000000400000030 /* NavidromeCore in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -224,6 +224,27 @@
 			productReference = 000000000000000300000001 /* MusicAppTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		000000000000000400000000 /* BzideMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000400000010 /* Build configuration list for PBXNativeTarget "BzideMac" */;
+			buildPhases = (
+				000000000000000400000003 /* Sources */,
+				000000000000000400000004 /* Frameworks */,
+				000000000000000400000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				000000000000000400000002 /* BzideMac */,
+			);
+			name = BzideMac;
+			packageProductDependencies = (
+				000000000000000400000020 /* NavidromeCore */,
+			);
+			productName = BzideMac;
+			productReference = 000000000000000400000120 /* Bzide.app */;
+			productType = "com.apple.product-type.application";
+		};
 		6C1EC7E6308187D60026ADB3 /* BzideControlsExtension */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 6C1EC7FB308187D70026ADB3 /* Build configuration list for PBXNativeTarget "BzideControlsExtension" */;
@@ -245,29 +266,6 @@
 			productReference = 6C1EC7E7308187D60026ADB3 /* BzideControlsExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
-		000000000000000400000000 /* BzideMac */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 000000000000000400000010 /* Build configuration list for PBXNativeTarget "BzideMac" */;
-			buildPhases = (
-				000000000000000400000003 /* Sources */,
-				000000000000000400000004 /* Frameworks */,
-				000000000000000400000005 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				000000000000000400000002 /* BzideMac */,
-			);
-			name = BzideMac;
-			packageProductDependencies = (
-				000000000000000400000020 /* NavidromeCore */,
-			);
-			productName = BzideMac;
-			productReference = 000000000000000400000120 /* Bzide.app */;
-			productType = "com.apple.product-type.application";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -285,10 +283,10 @@
 						CreatedOnToolsVersion = 27.0;
 						TestTargetID = 000000000000000100000000;
 					};
-					6C1EC7E6308187D60026ADB3 = {
+					000000000000000400000000 = {
 						CreatedOnToolsVersion = 27.0;
 					};
-					000000000000000400000000 = {
+					6C1EC7E6308187D60026ADB3 = {
 						CreatedOnToolsVersion = 27.0;
 					};
 				};
@@ -331,12 +329,12 @@
 			files = (
 			);
 		};
-		6C1EC7E5308187D60026ADB3 /* Resources */ = {
+		000000000000000400000005 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
 		};
-		000000000000000400000005 /* Resources */ = {
+		6C1EC7E5308187D60026ADB3 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
@@ -354,12 +352,12 @@
 			files = (
 			);
 		};
-		6C1EC7E3308187D60026ADB3 /* Sources */ = {
+		000000000000000400000003 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
 			);
 		};
-		000000000000000400000003 /* Sources */ = {
+		6C1EC7E3308187D60026ADB3 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
 			);
@@ -634,6 +632,62 @@
 			};
 			name = Release;
 		};
+		000000000000000400000011 /* Debug configuration for PBXNativeTarget "BzideMac" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/BzideMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Bzide;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.erichebert.musicapp.mac;
+				PRODUCT_NAME = Bzide;
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		000000000000000400000012 /* Release configuration for PBXNativeTarget "BzideMac" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/BzideMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Bzide;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.erichebert.musicapp.mac;
+				PRODUCT_NAME = Bzide;
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
 		6C1EC7F9308187D70026ADB3 /* Debug configuration for PBXNativeTarget "BzideControlsExtension" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -702,62 +756,6 @@
 			};
 			name = Release;
 		};
-		000000000000000400000011 /* Debug configuration for PBXNativeTarget "BzideMac" */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = Config/BzideMac.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_APP_SANDBOX = YES;
-				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Bzide;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
-				MACOSX_DEPLOYMENT_TARGET = 27.0;
-				MARKETING_VERSION = 1.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.erichebert.musicapp.mac;
-				PRODUCT_NAME = Bzide;
-				SDKROOT = macosx;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = macosx;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 6.0;
-			};
-			name = Debug;
-		};
-		000000000000000400000012 /* Release configuration for PBXNativeTarget "BzideMac" */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = Config/BzideMac.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_APP_SANDBOX = YES;
-				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Bzide;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
-				MACOSX_DEPLOYMENT_TARGET = 27.0;
-				MARKETING_VERSION = 1.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.erichebert.musicapp.mac;
-				PRODUCT_NAME = Bzide;
-				SDKROOT = macosx;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = macosx;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 6.0;
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -785,19 +783,19 @@
 			);
 			defaultConfigurationName = Release;
 		};
-		6C1EC7FB308187D70026ADB3 /* Build configuration list for PBXNativeTarget "BzideControlsExtension" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				6C1EC7F9308187D70026ADB3 /* Debug configuration for PBXNativeTarget "BzideControlsExtension" */,
-				6C1EC7FA308187D70026ADB3 /* Release configuration for PBXNativeTarget "BzideControlsExtension" */,
-			);
-			defaultConfigurationName = Release;
-		};
 		000000000000000400000010 /* Build configuration list for PBXNativeTarget "BzideMac" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				000000000000000400000011 /* Debug configuration for PBXNativeTarget "BzideMac" */,
 				000000000000000400000012 /* Release configuration for PBXNativeTarget "BzideMac" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		6C1EC7FB308187D70026ADB3 /* Build configuration list for PBXNativeTarget "BzideControlsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6C1EC7F9308187D70026ADB3 /* Debug configuration for PBXNativeTarget "BzideControlsExtension" */,
+				6C1EC7FA308187D70026ADB3 /* Release configuration for PBXNativeTarget "BzideControlsExtension" */,
 			);
 			defaultConfigurationName = Release;
 		};
