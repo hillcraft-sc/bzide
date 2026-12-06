@@ -1,62 +1,57 @@
 import NavidromeCore
 import SwiftUI
 
+/// What to show for what's connected, as on the iPhone (`ContentView`): asking
+/// what to connect, the music library, or the audiobook-only app.
 struct MacRootView: View {
-    let model: MacModel
+    let model: AppModel
 
     var body: some View {
-        if let client = model.client, let engine = model.engine {
-            MacLibraryView(model: model, client: client, engine: engine)
-                .environment(\.artworkCache, model.artwork)
-        } else {
-            MacSignInView(model: model)
+        switch AppEntry.screen(hasMusicServer: model.library != nil, hasBookServer: model.audiobooks.isConnected) {
+        case .music:
+            if let library = model.library, let client = model.client {
+                MacLibraryView(model: model, library: library, client: client)
+                    .environment(\.macLibrary, library)
+            }
+        case .booksOnly:
+            BookOnlyRootView(model: model)
+        case .welcome:
+            WelcomeView(model: model)
         }
     }
 }
 
-// MARK: - Sign in
+extension EnvironmentValues {
+    /// For the covers, which load through the library's artwork cache.
+    @Entry var macLibrary: Library?
+}
 
-struct MacSignInView: View {
-    let model: MacModel
-    @State private var serverURL = ""
-    @State private var username = ""
-    @State private var password = ""
-    @State private var apiKey = ""
-    @State private var useAPIKey = false
-
-    private var canSignIn: Bool {
-        guard !model.isSigningIn, !serverURL.isEmpty else { return false }
-        return useAPIKey ? !apiKey.isEmpty : !username.isEmpty && !password.isEmpty
-    }
+/// A square cover, or a music note while it loads or when there isn't one.
+/// Decorative: the row it sits in says what it is.
+struct MacArtworkView: View {
+    let coverArtID: String?
+    let side: CGFloat
+    @Environment(\.macLibrary) private var library
+    @Environment(\.displayScale) private var scale
+    @State private var image: PlatformImage?
 
     var body: some View {
-        Form {
-            Section("Navidrome server") {
-                TextField("Address", text: $serverURL, prompt: Text("https://music.example.com"))
-                Picker("Sign in with", selection: $useAPIKey) {
-                    Text("Password").tag(false)
-                    Text("API Key").tag(true)
-                }
-                .pickerStyle(.segmented)
-                if useAPIKey {
-                    SecureField("API Key", text: $apiKey)
-                } else {
-                    TextField("Username", text: $username)
-                    SecureField("Password", text: $password)
-                }
+        ZStack {
+            if let image {
+                Image(platformImage: image).resizable().scaledToFill()
+            } else {
+                Rectangle().fill(.quaternary)
+                Image(systemName: "music.note").foregroundStyle(.secondary).font(.system(size: side * 0.4))
             }
-            if let error = model.signInError {
-                Text(error).foregroundStyle(.red)
-            }
-            Button("Sign In") {
-                Task { await model.signIn(serverURL: serverURL, username: username, password: password, apiKey: useAPIKey ? apiKey : nil) }
-            }
-            .keyboardShortcut(.defaultAction)
-            .disabled(!canSignIn)
         }
-        .formStyle(.grouped)
-        .frame(maxWidth: 460)
-        .padding()
+        .frame(width: side, height: side)
+        .clipShape(RoundedRectangle(cornerRadius: side > 100 ? 8 : 4))
+        .accessibilityHidden(true)
+        .task(id: coverArtID) {
+            image = nil
+            guard let coverArtID, let library else { return }
+            image = await library.artwork.image(for: coverArtID, pixels: Int(side * scale))
+        }
     }
 }
 
@@ -91,9 +86,10 @@ private enum LibrarySection: String, CaseIterable, Identifiable, Hashable {
 }
 
 struct MacLibraryView: View {
-    let model: MacModel
+    let model: AppModel
+    let library: Library
     let client: SubsonicClient
-    let engine: PlaybackEngine
+    private var engine: PlaybackEngine { library.engine }
     @State private var selection: LibrarySection? = .artists
 
     var body: some View {

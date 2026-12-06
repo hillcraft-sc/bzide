@@ -4,8 +4,8 @@ paths:
   - "Packages/NavidromeCore/Sources/NavidromeCore/Models/Gravatar.swift"
   - "Packages/NavidromeCore/Sources/NavidromeCore/Models/LiveWeather.swift"
   - "Packages/NavidromeCore/Sources/NavidromeCore/Models/RadioBrowserStation.swift"
-  - "MusicApp/NowPlaying/AppleWeather.swift"
-  - "MusicApp/NowPlaying/LiveWeatherSource.swift"
+  - "Shared/NowPlaying/AppleWeather.swift"
+  - "Shared/NowPlaying/LiveWeatherSource.swift"
   - "MusicApp/Info.plist"
   - "**/PrivacyInfo.xcprivacy"
 ---

@@ -65,7 +65,7 @@
 			);
 			target = 6C1EC7E6308187D60026ADB3 /* BzideControlsExtension */;
 		};
-		6C1EC7FD308187D70026ADB3 /* Exceptions for "MusicApp" folder in "BzideControlsExtension" target */ = {
+		6C1EC7FD308187D70026ADB3 /* Exceptions for "Shared" folder in "BzideControlsExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Siri/FavoriteIntentDefinitions.swift,
@@ -87,7 +87,6 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				6C6A5460307A79E400418E00 /* Exceptions for "MusicApp" folder in "MusicApp" target */,
-				6C1EC7FD308187D70026ADB3 /* Exceptions for "MusicApp" folder in "BzideControlsExtension" target */,
 			);
 			path = MusicApp;
 			sourceTree = "<group>";
@@ -102,17 +101,20 @@
 			path = BzideMac;
 			sourceTree = "<group>";
 		};
+		000000000000000400000040 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				6C1EC7FD308187D70026ADB3 /* Exceptions for "Shared" folder in "BzideControlsExtension" target */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
 		6C1EC7ED308187D60026ADB3 /* BzideControls */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				6C1EC7FC308187D70026ADB3 /* Exceptions for "BzideControls" folder in "BzideControlsExtension" target */,
 			);
 			path = BzideControls;
-			sourceTree = "<group>";
-		};
-		000000000000000400000040 /* Shared */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */

@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Takes the App Store screenshots in a Simulator, using the debug-only
-# launch arguments in MusicApp/Debug/ScreenshotScript.swift.
+# launch arguments in Shared/ScreenshotScript.swift.
 #
 #   SCREENSHOT_SERVER=https://demo.navidrome.org SCREENSHOT_USER=demo SCREENSHOT_PASSWORD=demo \
 #     scripts/screenshots.sh <simulator id> <output folder>
