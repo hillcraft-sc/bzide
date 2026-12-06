@@ -27,17 +27,34 @@ public final class AudiobookEngine {
     /// 0.5 to 3, 1 is normal. Kept across books and launches.
     public var rate: Float {
         didSet {
-            rate = min(max(rate, Self.rateRange.lowerBound), Self.rateRange.upperBound)
+            // Assigning here runs this observer again (the observation macro
+            // routes it through the setter), so only when it needs clamping.
+            let clamped = min(max(rate, Self.rateRange.lowerBound), Self.rateRange.upperBound)
+            if clamped != rate {
+                rate = clamped
+                return
+            }
             defaults.set(rate, forKey: Self.rateKey)
             player.rate = rate
+            publishNowPlaying()
         }
     }
     public var skipBackInterval: TimeInterval {
-        didSet { defaults.set(skipBackInterval, forKey: Self.skipBackKey) }
+        didSet {
+            defaults.set(skipBackInterval, forKey: Self.skipBackKey)
+            publishNowPlaying()
+        }
     }
     public var skipForwardInterval: TimeInterval {
-        didSet { defaults.set(skipForwardInterval, forKey: Self.skipForwardKey) }
+        didSet {
+            defaults.set(skipForwardInterval, forKey: Self.skipForwardKey)
+            publishNowPlaying()
+        }
     }
+
+    /// Called when a book is about to play, so music (or whatever else holds
+    /// the player) can let go first.
+    @ObservationIgnored public var onWillStartPlayback: (@MainActor () -> Void)?
 
     public var duration: TimeInterval { book?.duration ?? 0 }
     public var isPlaying: Bool { status == .playing || isActivating }
@@ -50,6 +67,11 @@ public final class AudiobookEngine {
 
     @ObservationIgnored private let player: any AudioPlayer
     @ObservationIgnored private let audioSession: any AudioSessionControlling
+    @ObservationIgnored private let nowPlaying: (any NowPlayingControlling)?
+    /// Whether this engine holds the player and the lock screen right now.
+    @ObservationIgnored private var isAttached = false
+    @ObservationIgnored private var lastNowPlaying: NowPlayingInfo?
+    @ObservationIgnored private var publishedChapterID: Int?
     @ObservationIgnored private let server: any AudiobookServing
     @ObservationIgnored private let store: BookProgressStore
     @ObservationIgnored private let defaults: UserDefaults
@@ -93,12 +115,14 @@ public final class AudiobookEngine {
         audioSession: any AudioSessionControlling,
         server: any AudiobookServing,
         store: BookProgressStore,
+        nowPlaying: (any NowPlayingControlling)? = nil,
         defaults: UserDefaults = .standard,
         clientVersion: String,
         now: @escaping @MainActor () -> Date = { Date() }
     ) {
         self.player = player
         self.audioSession = audioSession
+        self.nowPlaying = nowPlaying
         self.server = server
         self.store = store
         self.defaults = defaults
@@ -113,9 +137,22 @@ public final class AudiobookEngine {
     /// Hands the player and audio session over to this engine: called when a
     /// book becomes the thing playing (music's engine lets go of them).
     public func attach() {
+        isAttached = true
         player.onEvent = { [weak self] event in self?.handle(event) }
         audioSession.onEvent = { [weak self] event in self?.handle(event) }
+        nowPlaying?.onCommand = { [weak self] command in self?.handle(command) }
         player.rate = rate
+        lastNowPlaying = nil
+        publishNowPlaying()
+    }
+
+    /// Lets go of the player for music: pauses (reporting the listening) and
+    /// loads the player afresh the next time the book plays. The book stays open.
+    public func yieldPlayback() {
+        pause()
+        isLoaded = false
+        resumeAfterInterruption = false
+        isAttached = false
     }
 
     // MARK: - Opening a book
@@ -132,6 +169,7 @@ public final class AudiobookEngine {
         status = .paused
         isLoaded = false
         flushPendingSessions()
+        publishNowPlaying()
     }
 
     /// Stops and forgets the current book.
@@ -140,6 +178,7 @@ public final class AudiobookEngine {
         book = nil
         position = 0
         status = .paused
+        publishNowPlaying()
     }
 
     private func letGoOfCurrentBook() {
@@ -162,6 +201,7 @@ public final class AudiobookEngine {
 
     public func play() {
         guard let book, !book.tracks.isEmpty else { return }
+        onWillStartPlayback?()
         // A finished book starts over.
         if position >= book.duration - 0.5 {
             position = 0
@@ -172,6 +212,7 @@ public final class AudiobookEngine {
         let request = activationRequest
         isActivating = true
         status = .buffering
+        publishNowPlaying()
         activationTask = Task { [weak self] in
             guard let self else { return }
             let header = await server.streamAuthorizationHeader()
@@ -188,6 +229,7 @@ public final class AudiobookEngine {
                 self.player.rate = self.rate
                 self.player.play()
                 self.beginListening()
+                self.publishNowPlaying()
             }
         }
     }
@@ -200,6 +242,7 @@ public final class AudiobookEngine {
         status = .paused
         player.pause()
         if wasPlaying || serverSession != nil { endListening() }
+        publishNowPlaying()
     }
 
     public func togglePlayPause() {
@@ -222,6 +265,7 @@ public final class AudiobookEngine {
             }
         }
         saveLocal(force: true)
+        publishNowPlaying()
     }
 
     public func skip(by seconds: TimeInterval) {
@@ -289,6 +333,7 @@ public final class AudiobookEngine {
         player.pause()
         failure = message
         endListening()
+        publishNowPlaying()
     }
 
     private func cancelActivation() {
@@ -321,12 +366,14 @@ public final class AudiobookEngine {
             position = newPosition
             if abs(position - lastSavedPosition) >= Self.saveInterval { saveLocal(force: true) }
             if listenedSinceSyncAttempt >= Self.syncInterval { reportToServer(closing: false) }
+            if currentChapter?.id != publishedChapterID { publishNowPlaying() }
         case .statusChanged(let newStatus):
             // The player reports "paused" while the audio session is being claimed.
             if isActivating && newStatus == .paused { return }
             if newStatus != .playing, status == .playing { endListening() }
             status = newStatus
             if newStatus == .playing { beginListening() }
+            publishNowPlaying()
         case .reachedEnd:
             finishBook()
         case .itemFailed(_, let message):
@@ -344,6 +391,56 @@ public final class AudiobookEngine {
         store.save(LocalBookPosition(itemID: book.id, position: book.duration, duration: book.duration, updatedAt: now(), isFinished: true))
         lastSavedPosition = position
         reportToServer(closing: true)
+        publishNowPlaying()
+    }
+
+    // MARK: - Lock screen, Control Center, headphones and CarPlay
+
+    private func handle(_ command: RemoteCommand) {
+        switch command {
+        case .play: play()
+        case .pause: pause()
+        case .togglePlayPause: togglePlayPause()
+        case .seek(let time): seek(to: time)
+        case .skip(let seconds): skip(by: seconds)
+        case .setRate(let newRate): rate = newRate
+        // Track buttons (headphone clicks, CarPlay) move between chapters.
+        case .next: nextChapter()
+        case .previous: previousChapter()
+        case .setShuffle, .setRepeat: break
+        }
+    }
+
+    /// What the lock screen shows: the chapter as the title, the whole book as
+    /// the timeline. The cover is named "book:<item id>" for the app to load.
+    private func publishNowPlaying() {
+        guard isAttached, let nowPlaying else { return }
+        guard let book else {
+            if lastNowPlaying != nil { nowPlaying.update(nil) }
+            lastNowPlaying = nil
+            publishedChapterID = nil
+            return
+        }
+        let chapter = currentChapter
+        publishedChapterID = chapter?.id
+        let chapterTitle = chapter?.title ?? ""
+        let info = NowPlayingInfo(
+            title: chapterTitle.isEmpty ? book.title : chapterTitle,
+            artist: book.authors.isEmpty ? nil : book.authors.joined(separator: ", "),
+            album: book.title,
+            coverArtID: book.hasCover ? "book:\(book.id)" : nil,
+            duration: book.duration,
+            elapsed: position,
+            isPlaying: status == .playing,
+            hasNext: book.chapters.contains { $0.start > position + 0.5 },
+            hasPrevious: true,
+            rate: rate,
+            skipBackInterval: skipBackInterval,
+            skipForwardInterval: skipForwardInterval
+        )
+        guard info != lastNowPlaying else { return }
+        lastNowPlaying = info
+        nowPlaying.update(info)
     }
 
     // MARK: - Interruptions and route changes

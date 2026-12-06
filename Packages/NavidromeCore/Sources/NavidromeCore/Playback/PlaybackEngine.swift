@@ -247,6 +247,7 @@ public final class PlaybackEngine {
             status = .idle
             return
         }
+        onWillStartPlayback?()
         loadPlayer(startPosition: position)
         startPlayback()
     }
@@ -255,6 +256,7 @@ public final class PlaybackEngine {
         defer { publishNowPlaying() }
         cancelRecovery()
         guard !queue.isEmpty else { return }
+        onWillStartPlayback?()
         resumeAfterInterruption = false
         if isAwaitingMediaServicesReset {
             // Nothing can play until the system's audio is back; start then.
@@ -473,6 +475,8 @@ public final class PlaybackEngine {
         case .seek(let position): seek(to: position)
         case .setShuffle(let on): if on != isShuffled { toggleShuffle() }
         case .setRepeat(let mode): setRepeatMode(mode)
+        // Audiobook controls: not for music.
+        case .skip, .setRate: break
         }
     }
 
@@ -772,6 +776,37 @@ public final class PlaybackEngine {
         recoveryAttempts = 0
         nextRebuildAttempts = 0
         retryWhenNetworkReturns = false
+    }
+
+    // MARK: - Sharing the player with audiobooks
+
+    /// Called when music is about to start, so whatever else holds the player
+    /// (an audiobook) can let go first.
+    @ObservationIgnored public var onWillStartPlayback: (@MainActor () -> Void)?
+
+    /// Takes the player, audio session and lock screen back from the
+    /// audiobook engine: sets this engine's callbacks and shows its Now Playing again.
+    public func attach() {
+        player.onEvent = { [weak self] event in self?.handle(event) }
+        session.onEvent = { [weak self] event in self?.handle(event) }
+        nowPlaying.onCommand = { [weak self] command in self?.handle(command) }
+        hasPublishedNowPlaying = false
+        publishNowPlaying()
+    }
+
+    /// Lets go of the player for an audiobook: pauses, keeps the queue and
+    /// place, and loads the player afresh the next time music plays.
+    public func yieldPlayback() {
+        cancelRecovery()
+        cancelPendingActivation()
+        resumeAfterInterruption = false
+        resumeAfterMediaServicesReset = false
+        retryWhenNetworkReturns = false
+        // Status first, so the player's own "paused" report finds nothing to do.
+        status = queue.isEmpty ? .idle : .paused
+        if isPlayerLoaded { player.pause() }
+        isPlayerLoaded = false
+        saveSnapshot()
     }
 
     // MARK: - Now Playing

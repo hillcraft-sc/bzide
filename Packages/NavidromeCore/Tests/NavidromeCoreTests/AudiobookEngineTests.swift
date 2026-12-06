@@ -7,6 +7,7 @@ struct AudiobookEngineTests {
     let player = FakeAudioPlayer()
     let session = FakeAudioSession()
     let server = FakeAudiobookServer()
+    let nowPlaying = FakeNowPlaying()
     let store: BookProgressStore
     let defaults: UserDefaults
     let engine: AudiobookEngine
@@ -22,7 +23,7 @@ struct AudiobookEngineTests {
         defaults = UserDefaults(suiteName: UUID().uuidString) ?? .standard
         let clock = clock
         engine = AudiobookEngine(
-            player: player, audioSession: session, server: server, store: store, defaults: defaults,
+            player: player, audioSession: session, server: server, store: store, nowPlaying: nowPlaying, defaults: defaults,
             clientVersion: "1.2", now: { clock.value }
         )
         engine.attach()
@@ -352,6 +353,70 @@ struct AudiobookEngineTests {
         await startPlaying()
         #expect(player.setItemsCalls.last?.startPosition == 0)
         #expect(player.setItemsCalls.last?.items.first?.url.path == "/api/items/book-1/file/0")
+    }
+
+    // MARK: Lock screen
+
+    @Test func theLockScreenShowsTheChapterAndTheWholeBook() async {
+        var book = threeFileBook()
+        book.hasCover = true
+        engine.open(book)
+        engine.seek(to: 130)
+        let info = nowPlaying.latest
+        #expect(info?.title == "Two")
+        #expect(info?.album == "Three Files")
+        #expect(info?.artist == "Author")
+        #expect(info?.coverArtID == "book:book-1")
+        #expect(info?.duration == 300)
+        #expect(info?.elapsed == 130)
+        #expect(info?.isPlaying == false)
+        #expect(info?.skipBackInterval == 15)
+        #expect(info?.skipForwardInterval == 30)
+        #expect(info?.hasNext == true)
+        await startPlaying()
+        #expect(nowPlaying.latest?.isPlaying == true)
+    }
+
+    @Test func theLockScreenFollowsSpeedAndChapterChanges() async {
+        engine.open(threeFileBook())
+        await startPlaying()
+        engine.rate = 1.5
+        #expect(nowPlaying.latest?.rate == 1.5)
+        // Listening across into the second chapter changes the title.
+        player.report(.timeChanged(119))
+        player.report(.timeChanged(121))
+        #expect(nowPlaying.latest?.title == "Two")
+    }
+
+    @Test func theLockScreenIsClearedWhenTheBookIsStopped() {
+        engine.open(threeFileBook())
+        engine.stop()
+        #expect(nowPlaying.latest == nil)
+        #expect(!nowPlaying.updates.isEmpty)
+    }
+
+    @Test func lockScreenButtonsDriveTheEngine() async {
+        engine.open(threeFileBook())
+        nowPlaying.send(.play)
+        await engine.settle()
+        #expect(player.isPlaying)
+        nowPlaying.send(.skip(by: 30))
+        #expect(engine.position == 30)
+        nowPlaying.send(.skip(by: -15))
+        #expect(engine.position == 15)
+        nowPlaying.send(.seek(to: 200))
+        #expect(engine.position == 200)
+        nowPlaying.send(.setRate(2))
+        #expect(engine.rate == 2)
+        nowPlaying.send(.next)
+        #expect(engine.position == 250)
+        nowPlaying.send(.previous)
+        #expect(engine.position == 120)
+        nowPlaying.send(.pause)
+        #expect(!player.isPlaying)
+        nowPlaying.send(.togglePlayPause)
+        await engine.settle()
+        #expect(player.isPlaying)
     }
 
     // MARK: Interruptions and routes

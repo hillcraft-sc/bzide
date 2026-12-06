@@ -20,11 +20,18 @@ public struct NowPlayingInfo: Sendable, Equatable {
     /// For CarPlay's shuffle and repeat buttons, which show these.
     public var isShuffled: Bool
     public var repeatMode: RepeatMode
+    /// How fast it plays, 1 is normal (audiobooks).
+    public var rate: Float
+    /// Set for audiobooks: the lock screen then shows skip buttons with these
+    /// intervals, and a speed control, instead of next and previous track.
+    public var skipBackInterval: TimeInterval?
+    public var skipForwardInterval: TimeInterval?
 
     public init(
         title: String, artist: String? = nil, album: String? = nil, coverArtID: String? = nil,
         duration: TimeInterval? = nil, elapsed: TimeInterval, isPlaying: Bool, hasNext: Bool, hasPrevious: Bool,
-        isLiveStream: Bool = false, isShuffled: Bool = false, repeatMode: RepeatMode = .off
+        isLiveStream: Bool = false, isShuffled: Bool = false, repeatMode: RepeatMode = .off,
+        rate: Float = 1, skipBackInterval: TimeInterval? = nil, skipForwardInterval: TimeInterval? = nil
     ) {
         self.title = title
         self.artist = artist
@@ -38,6 +45,9 @@ public struct NowPlayingInfo: Sendable, Equatable {
         self.isLiveStream = isLiveStream
         self.isShuffled = isShuffled
         self.repeatMode = repeatMode
+        self.rate = rate
+        self.skipBackInterval = skipBackInterval
+        self.skipForwardInterval = skipForwardInterval
     }
 }
 
@@ -53,6 +63,10 @@ public enum RemoteCommand: Sendable, Equatable {
     case setShuffle(Bool)
     /// CarPlay's repeat button.
     case setRepeat(RepeatMode)
+    /// Lock screen skip buttons (audiobooks): seconds, negative to go back.
+    case skip(by: TimeInterval)
+    /// The lock screen's speed control (audiobooks).
+    case setRate(Float)
 }
 
 /// The Now Playing boundary. The real implementation lives in the app target

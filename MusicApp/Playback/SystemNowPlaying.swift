@@ -31,10 +31,18 @@ final class SystemNowPlaying: NowPlayingControlling {
             artwork = nil
             return
         }
-        commandCenter.nextTrackCommand.isEnabled = info.hasNext
+        // An audiobook shows skip buttons and a speed control (like Apple
+        // Books) instead of next and previous track; chapters are in the app.
+        let isBook = info.skipBackInterval != nil && info.skipForwardInterval != nil
+        commandCenter.skipBackwardCommand.isEnabled = isBook
+        commandCenter.skipForwardCommand.isEnabled = isBook
+        commandCenter.changePlaybackRateCommand.isEnabled = isBook
+        if let back = info.skipBackInterval { commandCenter.skipBackwardCommand.preferredIntervals = [NSNumber(value: back)] }
+        if let forward = info.skipForwardInterval { commandCenter.skipForwardCommand.preferredIntervals = [NSNumber(value: forward)] }
+        commandCenter.nextTrackCommand.isEnabled = info.hasNext && !isBook
         // Previous always works for songs: it restarts the track when there's
         // nothing before it. A station can't be restarted or scrubbed.
-        commandCenter.previousTrackCommand.isEnabled = !info.isLiveStream
+        commandCenter.previousTrackCommand.isEnabled = !info.isLiveStream && !isBook
         commandCenter.changePlaybackPositionCommand.isEnabled = !info.isLiveStream
         // CarPlay's shuffle and repeat buttons show these; a station has neither.
         commandCenter.changeShuffleModeCommand.isEnabled = !info.isLiveStream
@@ -49,8 +57,8 @@ final class SystemNowPlaying: NowPlayingControlling {
         var dictionary: [String: Any] = [
             MPMediaItemPropertyTitle: info.title,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: info.elapsed,
-            MPNowPlayingInfoPropertyPlaybackRate: info.isPlaying ? 1.0 : 0.0,
-            MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
+            MPNowPlayingInfoPropertyPlaybackRate: info.isPlaying ? info.rate : 0.0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: info.rate,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
         ]
         dictionary[MPMediaItemPropertyArtist] = info.artist
@@ -106,6 +114,20 @@ final class SystemNowPlaying: NowPlayingControlling {
         register(commandCenter.changePlaybackPositionCommand) { event in
             (event as? MPChangePlaybackPositionCommandEvent).map { .seek(to: $0.positionTime) }
         }
+        register(commandCenter.skipBackwardCommand) { event in
+            (event as? MPSkipIntervalCommandEvent).map { .skip(by: -$0.interval) }
+        }
+        register(commandCenter.skipForwardCommand) { event in
+            (event as? MPSkipIntervalCommandEvent).map { .skip(by: $0.interval) }
+        }
+        // The speeds the lock screen offers; off until an audiobook is playing.
+        commandCenter.changePlaybackRateCommand.supportedPlaybackRates = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
+        register(commandCenter.changePlaybackRateCommand) { event in
+            (event as? MPChangePlaybackRateCommandEvent).map { .setRate($0.playbackRate) }
+        }
+        commandCenter.skipBackwardCommand.isEnabled = false
+        commandCenter.skipForwardCommand.isEnabled = false
+        commandCenter.changePlaybackRateCommand.isEnabled = false
         register(commandCenter.changeShuffleModeCommand) { event in
             (event as? MPChangeShuffleModeCommandEvent).map { .setShuffle($0.shuffleType != .off) }
         }
