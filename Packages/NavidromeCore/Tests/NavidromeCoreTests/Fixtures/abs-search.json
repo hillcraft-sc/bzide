@@ -1,0 +1,237 @@
+{
+  "authors": [],
+  "book": [
+    {
+      "libraryItem": {
+        "addedAt": 1796569572224,
+        "birthtimeMs": 0,
+        "ctimeMs": 1796569375126,
+        "folderId": "92d99117-694c-44eb-a803-5be01de36208",
+        "id": "6c5ea96c-6114-4c58-b8fb-f5bf504d0fcb",
+        "ino": "247",
+        "isFile": false,
+        "isInvalid": false,
+        "isMissing": false,
+        "lastScan": 1796569572223,
+        "libraryFiles": [
+          {
+            "addedAt": 1796569572161,
+            "fileType": "audio",
+            "ino": "249",
+            "isSupplementary": null,
+            "metadata": {
+              "birthtimeMs": 0,
+              "ctimeMs": 1796569375134,
+              "ext": ".m4b",
+              "filename": "Single File Book.m4b",
+              "mtimeMs": 1796569375134,
+              "path": "/audiobooks/Test Author/Single File Book/Single File Book.m4b",
+              "relPath": "Single File Book.m4b",
+              "size": 492007
+            },
+            "updatedAt": 1796569572161
+          }
+        ],
+        "libraryId": "e009d5b2-920f-44ac-b3f2-1fcd6bbf2183",
+        "media": {
+          "audioFiles": [
+            {
+              "addedAt": 1796569572222,
+              "bitRate": 63980,
+              "channelLayout": "mono",
+              "channels": 1,
+              "chapters": [
+                {
+                  "end": 20,
+                  "id": 0,
+                  "start": 0,
+                  "title": "Chapter One"
+                },
+                {
+                  "end": 40,
+                  "id": 1,
+                  "start": 20,
+                  "title": "Chapter Two"
+                },
+                {
+                  "end": 60,
+                  "id": 2,
+                  "start": 40,
+                  "title": "Chapter Three"
+                }
+              ],
+              "codec": "aac",
+              "discNumFromFilename": null,
+              "discNumFromMeta": null,
+              "duration": 60,
+              "embeddedCoverArt": null,
+              "error": null,
+              "exclude": false,
+              "format": "QuickTime / MOV",
+              "index": 1,
+              "ino": "249",
+              "language": "und",
+              "manuallyVerified": false,
+              "metaTags": {
+                "tagAlbum": "Single File Book",
+                "tagArtist": "Test Author",
+                "tagEncoder": "Lavf63.16.100",
+                "tagTitle": "Single File Book"
+              },
+              "metadata": {
+                "birthtimeMs": 0,
+                "ctimeMs": 1796569375134,
+                "ext": ".m4b",
+                "filename": "Single File Book.m4b",
+                "mtimeMs": 1796569375134,
+                "path": "/audiobooks/Test Author/Single File Book/Single File Book.m4b",
+                "relPath": "Single File Book.m4b",
+                "size": 492007
+              },
+              "mimeType": "audio/mp4",
+              "timeBase": "1/44100",
+              "trackNumFromFilename": null,
+              "trackNumFromMeta": null,
+              "updatedAt": 1796569572222
+            }
+          ],
+          "chapters": [
+            {
+              "end": 20,
+              "id": 0,
+              "start": 0,
+              "title": "Chapter One"
+            },
+            {
+              "end": 40,
+              "id": 1,
+              "start": 20,
+              "title": "Chapter Two"
+            },
+            {
+              "end": 60,
+              "id": 2,
+              "start": 40,
+              "title": "Chapter Three"
+            }
+          ],
+          "coverPath": null,
+          "duration": 60,
+          "ebookFile": null,
+          "id": "c9a43c28-aaaf-4c62-a6b4-8303db64be18",
+          "libraryItemId": "6c5ea96c-6114-4c58-b8fb-f5bf504d0fcb",
+          "metadata": {
+            "abridged": false,
+            "asin": null,
+            "authorName": "Test Author",
+            "authorNameLF": "Author, Test",
+            "authors": [
+              {
+                "id": "3137d029-9380-4217-a7c0-c5d4e2f628bf",
+                "name": "Test Author"
+              }
+            ],
+            "description": null,
+            "descriptionPlain": null,
+            "explicit": false,
+            "genres": [],
+            "isbn": null,
+            "language": null,
+            "narratorName": "",
+            "narrators": [],
+            "publishedDate": null,
+            "publishedYear": null,
+            "publisher": null,
+            "series": [],
+            "seriesName": "",
+            "subtitle": null,
+            "title": "Single File Book",
+            "titleIgnorePrefix": "Single File Book"
+          },
+          "numAudioFiles": 1,
+          "numChapters": 3,
+          "numTracks": 1,
+          "size": 492007,
+          "tags": [],
+          "tracks": [
+            {
+              "addedAt": 1796569572222,
+              "bitRate": 63980,
+              "channelLayout": "mono",
+              "channels": 1,
+              "chapters": [
+                {
+                  "end": 20,
+                  "id": 0,
+                  "start": 0,
+                  "title": "Chapter One"
+                },
+                {
+                  "end": 40,
+                  "id": 1,
+                  "start": 20,
+                  "title": "Chapter Two"
+                },
+                {
+                  "end": 60,
+                  "id": 2,
+                  "start": 40,
+                  "title": "Chapter Three"
+                }
+              ],
+              "codec": "aac",
+              "contentUrl": "/api/items/6c5ea96c-6114-4c58-b8fb-f5bf504d0fcb/file/249",
+              "discNumFromFilename": null,
+              "discNumFromMeta": null,
+              "duration": 60,
+              "embeddedCoverArt": null,
+              "error": null,
+              "exclude": false,
+              "format": "QuickTime / MOV",
+              "index": 1,
+              "ino": "249",
+              "language": "und",
+              "manuallyVerified": false,
+              "metaTags": {
+                "tagAlbum": "Single File Book",
+                "tagArtist": "Test Author",
+                "tagEncoder": "Lavf63.16.100",
+                "tagTitle": "Single File Book"
+              },
+              "metadata": {
+                "birthtimeMs": 0,
+                "ctimeMs": 1796569375134,
+                "ext": ".m4b",
+                "filename": "Single File Book.m4b",
+                "mtimeMs": 1796569375134,
+                "path": "/audiobooks/Test Author/Single File Book/Single File Book.m4b",
+                "relPath": "Single File Book.m4b",
+                "size": 492007
+              },
+              "mimeType": "audio/mp4",
+              "startOffset": 0,
+              "timeBase": "1/44100",
+              "title": "Single File Book.m4b",
+              "trackNumFromFilename": null,
+              "trackNumFromMeta": null,
+              "updatedAt": 1796569572222
+            }
+          ]
+        },
+        "mediaType": "book",
+        "mtimeMs": 1796569375126,
+        "numFiles": 1,
+        "oldLibraryItemId": null,
+        "path": "/audiobooks/Test Author/Single File Book",
+        "relPath": "Test Author/Single File Book",
+        "scanVersion": "2.38.0",
+        "size": 492007,
+        "updatedAt": 1796569572224
+      }
+    }
+  ],
+  "genres": [],
+  "narrators": [],
+  "series": [],
+  "tags": []
+}

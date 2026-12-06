@@ -1,0 +1,18 @@
+{
+  "apiKey": {
+    "apiKey": "<api-key>",
+    "createdAt": "2026-12-06T15:07:19.512Z",
+    "createdByUserId": "889cdb87-8ff7-42fa-85f6-be19d1fc420b",
+    "expiresAt": "2026-12-07T15:07:19.511Z",
+    "id": "d7fea707-fe98-49a5-b0c7-5fe1d7ea8030",
+    "isActive": true,
+    "name": "bzide-test",
+    "updatedAt": "2026-12-06T15:07:19.512Z",
+    "user": {
+      "id": "889cdb87-8ff7-42fa-85f6-be19d1fc420b",
+      "type": "root",
+      "username": "tester"
+    },
+    "userId": "889cdb87-8ff7-42fa-85f6-be19d1fc420b"
+  }
+}
