@@ -35,17 +35,23 @@ private struct MacThemeRoot: ViewModifier {
 private struct MacThemedBar: ViewModifier {
     let sidebar: Bool
     @Environment(\.themePalette) private var palette
+    @Environment(\.themeAccent) private var accent
 
     // The sidebar's color runs under the toolbar and the bar too (the system
     // sidebar is translucent over whatever is behind it); a sidebar without a
     // theme keeps the system's material.
     func body(content: Content) -> some View {
-        content.background {
-            if let palette {
-                Color(palette.mantle).ignoresSafeArea()
-            } else if !sidebar {
-                Rectangle().fill(.bar)
+        content
+            // The sidebar takes the system accent for its icons and selection
+            // unless told otherwise; a list's own tint is what it follows.
+            .tint(accent)
+            .listItemTint(sidebar ? accent.map { ListItemTint.fixed($0) } : nil)
+            .background {
+                if let palette {
+                    Color(palette.mantle).ignoresSafeArea()
+                } else if !sidebar {
+                    Rectangle().fill(.bar)
+                }
             }
-        }
     }
 }
