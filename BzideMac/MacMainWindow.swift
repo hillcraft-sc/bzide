@@ -273,7 +273,7 @@ struct MacMainWindow: View {
 
     @ViewBuilder private var page: some View {
         if !searchText.isEmpty {
-            MacSearchResults(library: library, query: searchText)
+            MacSearchResults(library: library, query: searchText, books: MacBookContext(model: model))
         } else {
             switch place ?? .albums {
             case .albums: MacAlbumGrid(library: library)

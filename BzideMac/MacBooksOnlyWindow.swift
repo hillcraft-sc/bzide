@@ -8,6 +8,8 @@ struct MacBooksOnlyWindow: View {
     @State private var place: Place = .booksHome
     @State private var path = NavigationPath()
     @State private var isPlayerOpen = false
+    @State private var searchText = ""
+    @State private var foundBooks = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,7 +28,7 @@ struct MacBooksOnlyWindow: View {
                 .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 280)
             } detail: {
                 NavigationStack(path: $path) {
-                    page
+                    detailPage
                         .navigationDestination(for: BookRoute.self) { route in
                             if let books = MacBookContext(model: model) { MacBookPage(context: books, summary: route.summary) }
                         }
@@ -43,6 +45,7 @@ struct MacBooksOnlyWindow: View {
                 }
                 .id(place)
             }
+            .searchable(text: $searchText, placement: .sidebar, prompt: "Search Audiobooks")
             if model.books.book != nil { MacBookBar(model: model, isPlayerOpen: $isPlayerOpen) }
         }
         .overlay {
@@ -51,6 +54,17 @@ struct MacBooksOnlyWindow: View {
             }
         }
         .toolbar(isPlayerOpen ? .hidden : .automatic, for: .windowToolbar)
+    }
+
+    @ViewBuilder private var detailPage: some View {
+        if !searchText.isEmpty, let books = MacBookContext(model: model) {
+            ScrollView {
+                MacBookSearchSection(context: books, query: searchText, hasResults: $foundBooks)
+            }
+            .navigationTitle("Search")
+        } else {
+            page
+        }
     }
 
     @ViewBuilder private var page: some View {

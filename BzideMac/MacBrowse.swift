@@ -162,11 +162,14 @@ struct MacFavorites: View {
 struct MacSearchResults: View {
     let library: Library
     let query: String
+    var books: MacBookContext?
     @State private var model: SearchModel
+    @State private var foundBooks = false
 
-    init(library: Library, query: String) {
+    init(library: Library, query: String, books: MacBookContext? = nil) {
         self.library = library
         self.query = query
+        self.books = books
         _model = State(initialValue: library.searchModel())
     }
 
@@ -183,7 +186,8 @@ struct MacSearchResults: View {
                         MacSongTable(library: library, songs: results.songs)
                             .frame(height: CGFloat(min(results.songs.count, 12)) * 28 + 40)
                     }
-                    if results.albums.isEmpty, results.songs.isEmpty {
+                    if let books { MacBookSearchSection(context: books, query: query, hasResults: $foundBooks) }
+                    if results.albums.isEmpty, results.songs.isEmpty, !foundBooks {
                         ContentUnavailableView.search(text: query)
                     }
                 }

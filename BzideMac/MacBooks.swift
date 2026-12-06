@@ -481,3 +481,52 @@ struct MacBookPage: View {
         }
     }
 }
+
+// MARK: - Search
+
+/// Books and authors matching a search, for the search page.
+struct MacBookSearchSection: View {
+    let context: MacBookContext
+    let query: String
+    /// Whether anything was found, so the page can say "no results" only when nothing was.
+    @Binding var hasResults: Bool
+    @State private var model: AudiobookSearchModel
+
+    init(context: MacBookContext, query: String, hasResults: Binding<Bool>) {
+        self.context = context
+        self.query = query
+        _hasResults = hasResults
+        _model = State(initialValue: AudiobookSearchModel(client: context.client, libraryID: context.libraryID))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if case .loaded(let results) = model.state {
+                if !results.books.isEmpty {
+                    Text("Audiobooks").font(.title2.bold()).padding([.horizontal, .top], 24)
+                    MacBookFlow(context: context, books: results.books)
+                }
+                if !results.authors.isEmpty {
+                    Text("Authors").font(.title2.bold()).padding(.horizontal, 24)
+                    ForEach(results.authors) { author in
+                        NavigationLink(value: AuthorRoute(id: author.id, name: author.name)) {
+                            Text(author.name).padding(.horizontal, 24).padding(.vertical, 4)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            } else if case .loading = model.state {
+                ProgressView().controlSize(.small).padding(.horizontal, 24)
+            }
+        }
+        // Typing pauses briefly before a request goes to the server.
+        .task(id: query) {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            await model.search(query)
+        }
+        .onChange(of: model.state) { _, state in
+            if case .loaded(let results) = state { hasResults = !results.books.isEmpty || !results.authors.isEmpty } else { hasResults = false }
+        }
+    }
+}
