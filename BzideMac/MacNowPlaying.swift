@@ -6,8 +6,6 @@ import SwiftUI
 struct MacNowPlaying: View {
     let model: AppModel
     let library: Library
-    /// Off while the side panel already shows the lyrics, so they aren't there twice.
-    var showsLyrics = true
     @State private var isEqualizerShown = false
     @State private var isVisualizerShown = false
     private var engine: PlaybackEngine { library.engine }
@@ -15,16 +13,11 @@ struct MacNowPlaying: View {
     var body: some View {
         Group {
             if let song = engine.queue.current?.song {
-                HStack(alignment: .top, spacing: 0) {
-                    details(song)
-                        .frame(width: 380)
-                        .padding(32)
-                        .frame(maxWidth: showsLyrics ? nil : .infinity)
-                    if showsLyrics {
-                        Divider()
-                        MacLyrics(library: library, song: song)
-                    }
-                }
+                // Lyrics are never on this page: the Lyrics button opens their panel.
+                details(song)
+                    .frame(width: 420)
+                    .padding(32)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else {
                 ContentUnavailableView("Nothing Playing", systemImage: "music.note", description: Text("Choose something to play."))
             }
