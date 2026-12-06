@@ -27,12 +27,13 @@ struct MacRootView: View {
 /// Where the sidebar can go. Each is one of the iPhone's screens, shown in a
 /// window's detail pane with the same navigation inside.
 private enum MacDestination: String, Hashable, CaseIterable, Identifiable {
-    case home, artists, albums, playlists, genres, favorites, history, radio, downloads, wishlist, search, audiobooks
+    case nowPlaying, home, artists, albums, playlists, genres, favorites, history, radio, downloads, wishlist, search, audiobooks
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .nowPlaying: "Now Playing"
         case .home: "Library"
         case .artists: "Artists"
         case .albums: "Albums"
@@ -50,6 +51,7 @@ private enum MacDestination: String, Hashable, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
+        case .nowPlaying: "play.circle"
         case .home: "music.note.house"
         case .artists: "music.microphone"
         case .albums: "square.stack"
@@ -72,34 +74,47 @@ struct MacMusicShell: View {
     let model: AppModel
     let library: Library
     @State private var selection: MacDestination? = .home
-    @State private var isNowPlayingOpen = false
+    /// Spin the Dial was chosen with Find Stations Online off.
+    @State private var isAskingForStations = false
     @State private var searchFocusRequest = 0
     @Environment(\.scenePhase) private var scenePhase
 
     private var isBookActive: Bool { model.activePlayback?.source == .book }
 
     var body: some View {
-        NavigationSplitView {
-            sidebar
-                .navigationSplitViewColumnWidth(min: 190, ideal: 220)
-        } detail: {
-            NavigationStack {
-                detail
-                    .libraryDestinations(library)
+        // The bar sits below the whole window, so nothing scrolls under it.
+        VStack(spacing: 0) {
+            NavigationSplitView {
+                sidebar
+                    .navigationSplitViewColumnWidth(min: 190, ideal: 220)
+            } detail: {
+                NavigationStack {
+                    detail
+                        .libraryDestinations(library)
+                }
+                // A new stack for each sidebar choice, as the iPhone has one per tab.
+                .id(selection)
+                // Room between the sidebar's edge and the lists' text.
+                .contentMargins(.horizontal, 24, for: .scrollContent)
+                // The sidebar has the links and the mix buttons, so Library doesn't repeat them.
+                .environment(\.showsLibraryShortcuts, false)
+                .queueOffer(library.queueSync)
             }
-            // A new stack for each sidebar choice, as the iPhone has one per tab.
-            .id(selection)
-            .queueOffer(library.queueSync)
+            player
         }
-        .safeAreaInset(edge: .bottom) { player }
-        .nowPlaying(isPresented: $isNowPlayingOpen) {
-            nowPlaying
-                .frame(minWidth: 720, minHeight: 640)
+        .addToPlaylistSheet(library, isEnabled: true)
+        .playlistPrompts(library, isEnabled: true)
+        .infoSheet(library, isEnabled: true)
+        .appMessages(library, isEnabled: true)
+        .alert("Find Stations Online", isPresented: $isAskingForStations) {
+            Button("Turn On and Spin") {
+                library.settings.settings.findStationsOnline = true
+                Task { await library.spinTheDialNow() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Spin the Dial finds stations on Radio Browser (radio-browser.info). Turning on Find Stations Online sends it the genre and settings for each spin, never your listening history.")
         }
-        .addToPlaylistSheet(library, isEnabled: !isNowPlayingOpen)
-        .playlistPrompts(library, isEnabled: !isNowPlayingOpen)
-        .infoSheet(library, isEnabled: !isNowPlayingOpen)
-        .appMessages(library, isEnabled: !isNowPlayingOpen)
         .environment(\.simplifiedRating, library.settings.settings.useSimplifiedRating)
         // A new normalization setting applies to the songs already lined up too.
         .onChange(of: library.settings.settings.volumeNormalization) {
@@ -134,6 +149,11 @@ struct MacMusicShell: View {
 
     private var sidebar: some View {
         List(selection: $selection) {
+            Section {
+                Label(MacDestination.nowPlaying.title, systemImage: MacDestination.nowPlaying.symbol)
+                    .tag(MacDestination.nowPlaying)
+            }
+            mixes
             Section("Library") {
                 ForEach([MacDestination.home, .artists, .albums, .playlists, .genres, .favorites, .history]) { item in
                     Label(item.title, systemImage: item.symbol).tag(item)
@@ -155,6 +175,7 @@ struct MacMusicShell: View {
 
     @ViewBuilder private var detail: some View {
         switch selection ?? .home {
+        case .nowPlaying: nowPlaying
         case .home: LibraryHome(model: model, library: library)
         case .artists: ArtistsView(library: library)
         case .albums: AlbumsView(library: library)
@@ -174,10 +195,64 @@ struct MacMusicShell: View {
 
     @ViewBuilder private var player: some View {
         if isBookActive {
-            BookMiniPlayer(engine: model.books, client: model.audiobooks.client) { isNowPlayingOpen = true }
+            MacBookPlayerBar(engine: model.books, client: model.audiobooks.client) { selection = .nowPlaying }
         } else {
-            MiniPlayer(library: library) { isNowPlayingOpen = true }
+            MacPlayerBar(library: library) { selection = .nowPlaying }
         }
+    }
+
+    // MARK: - Mixes
+
+    /// Random Mix, Mix My Cuts and Spin the Dial, as the Library's layout shows
+    /// them (Edit), as buttons that start playing rather than screens to open.
+    @ViewBuilder private var mixes: some View {
+        let items = model.libraryLayout.layout.groups.flatMap { group -> [LibraryFeature] in
+            if case .mixes(let items) = group { items } else { [] }
+        }
+        if !items.isEmpty {
+            Section {
+                ForEach(items, id: \.self) { item in
+                    switch item {
+                    case .spinTheDial:
+                        mixButton("Spin the Dial", symbol: item.symbol, isBusy: library.spinTheDial.isSpinning) {
+                            if library.settings.settings.findStationsOnline {
+                                Task { await library.spinTheDialNow() }
+                            } else {
+                                isAskingForStations = true
+                            }
+                        }
+                    case .ratedShuffle:
+                        mixButton("Mix My Cuts", symbol: item.symbol, isBusy: library.spinOff.isStarting) {
+                            Task { await library.spinOff.startRated() }
+                        }
+                    default:
+                        mixButton("Random Mix", symbol: item.symbol, isBusy: library.randomMix.isLoading) {
+                            Task { await library.randomMix.start() }
+                        }
+                    }
+                }
+            } header: {
+                Text("Mixes")
+            } footer: {
+                if let error = library.randomMix.error {
+                    Text(error).foregroundStyle(.red)
+                } else if let notice = library.randomMix.notice {
+                    Text(notice)
+                }
+            }
+        }
+    }
+
+    private func mixButton(_ title: String, symbol: String, isBusy: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Label(title, systemImage: symbol)
+                Spacer()
+                if isBusy { ProgressView().controlSize(.small) }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(isBusy)
     }
 
     @ViewBuilder private var nowPlaying: some View {

@@ -1,6 +1,12 @@
 import NavidromeCore
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Whether Library lists the links to each kind of list and the mix buttons.
+    /// A Mac's sidebar has them instead.
+    @Entry var showsLibraryShortcuts = true
+}
+
 /// The Library tab's first screen.
 /// The Library tab: Recently Added, Random Mix and links to each kind of
 /// list, shown and ordered as the user chooses (Edit).
@@ -29,6 +35,9 @@ struct LibraryView: View {
         _theShelf = State(initialValue: library.theShelfModel())
     }
 
+    /// Off on a Mac, whose sidebar already has the links and the mix buttons.
+    @Environment(\.showsLibraryShortcuts) private var showsShortcuts
+
     private var layout: LibraryLayout { model.libraryLayout.layout }
     private var randomMix: RandomMixModel { library.randomMix }
 
@@ -43,9 +52,9 @@ struct LibraryView: View {
                 case .carousel(let item):
                     carousel(item)
                         .themedRows(grouped: true)
-                case .mixes(let items):
+                case .mixes(let items) where showsShortcuts:
                     mixesSection(items)
-                case .links(let items):
+                case .links(let items) where showsShortcuts:
                     Section {
                         ForEach(items, id: \.self) { item in
                             if let route = item.route {
@@ -54,6 +63,8 @@ struct LibraryView: View {
                         }
                     }
                     .themedRows(grouped: true)
+                case .mixes, .links:
+                    EmptyView()
                 }
             }
         }

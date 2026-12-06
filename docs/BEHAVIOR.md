@@ -995,12 +995,13 @@ Run on a physical iPhone. Each line is one check; note failures in `docs/ISSUES.
 - [ ] Artwork: covers show beside artists and albums, large on an album's page, and in the player bar. Playing a song shows its cover in Control Center's Now Playing. Quit, go offline and reopen: covers already seen still show. A missing cover shows a music note.
 
 ### macOS app: the shared screens (Gitea #48, parity step 2)
-The Mac app shows the iPhone's own screens (`Shared/`) in a Mac window: a sidebar (Library, Artists, Albums, Playlists, Genres, Favorites, Recently Played, Radio, Downloads, Wishlist, Search, and Audiobooks once Audiobookshelf is connected), the mini player along the bottom with Now Playing opening over it, and Settings in its own window (⌘,). Anything that works on the iPhone should work here; this list is what to check first.
+The Mac app shows the iPhone's own screens (`Shared/`) in a Mac window: a sidebar (Library, Artists, Albums, Playlists, Genres, Favorites, Recently Played, Radio, Downloads, Wishlist, Search, and Audiobooks once Audiobookshelf is connected), a player bar along the bottom of the window (cover, title, transport buttons, position) and Now Playing as a sidebar screen (no pop-up), the mix buttons (Random Mix, Mix My Cuts, Spin the Dial) in the sidebar rather than the Library screen, and Settings in its own window (⌘,). Anything that works on the iPhone should work here; this list is what to check first.
 - [ ] Signed out: the Welcome screen asks what to connect; signing in (password, API key or single sign-on) shows the library.
 - [ ] Every sidebar item opens its screen, and the screens inside (an artist, an album, a playlist) open and go back.
 - [ ] Library: the carousels load, Edit changes what's shown, a tap plays.
 - [ ] Search (⌘F from anywhere) finds songs, albums and artists, and plays them.
-- [ ] Playing from any screen shows the mini player; clicking it opens Now Playing (controls, queue, lyrics, visualizer).
+- [ ] Playing from any screen shows the player bar, with nothing scrolling under it; clicking its cover or title goes to Now Playing in the window (controls, queue, lyrics, visualizer), not a pop-up.
+- [ ] The Library screen shows only the carousels (no repeated links or mix buttons); Random Mix, Mix My Cuts and Spin the Dial are buttons in the sidebar and start playing; text isn't tight against the sidebar's edge.
 - [ ] Favorites, ratings and the add-to-playlist menus work from right-click and the row menus.
 - [ ] Downloads: download an album, it plays offline; Radio plays a station; Wishlist and Recently Played open.
 - [ ] Settings (⌘,) opens its window with every section, and a change (theme, streaming quality) takes effect.

@@ -259,9 +259,12 @@ struct NowPlayingView: View {
             }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
             .toolbar {
+                // Closes the sheet on an iPhone; on a Mac, Now Playing is a screen in the window.
+                #if os(iOS)
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close", systemImage: "chevron.down") { dismiss() }
                 }
+                #endif
                 ToolbarItem(placement: .primaryAction) {
                     SleepTimerMenu(timer: library.sleepTimer, isLive: engine.isLive)
                 }

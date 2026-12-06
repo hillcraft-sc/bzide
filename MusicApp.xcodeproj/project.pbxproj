@@ -7,11 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		000000000000000400000031 /* docs/PRIVACY.md in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000005000000A1 /* docs/PRIVACY.md */; };
-		000000000000000400000032 /* docs/USER-GUIDE.md in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000005000000A3 /* docs/USER-GUIDE.md */; };
 		000000000000000200000010 /* NavidromeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000200000020 /* NavidromeCore */; };
 		000000000000000200000011 /* NavidromeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000200000021 /* NavidromeCore */; };
 		000000000000000400000030 /* NavidromeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000400000020 /* NavidromeCore */; };
+		000000000000000400000031 /* docs/PRIVACY.md in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000005000000A1 /* docs/PRIVACY.md */; };
+		000000000000000400000032 /* docs/USER-GUIDE.md in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000005000000A3 /* docs/USER-GUIDE.md */; };
 		0000000000000005000000A2 /* docs/PRIVACY.md in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000005000000A1 /* docs/PRIVACY.md */; };
 		0000000000000005000000A4 /* docs/USER-GUIDE.md in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000005000000A3 /* docs/USER-GUIDE.md */; };
 		6C1EC7EA308187D60026ADB3 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C1EC7E9308187D60026ADB3 /* WidgetKit.framework */; };
