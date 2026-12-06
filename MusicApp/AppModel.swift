@@ -78,8 +78,13 @@ final class AppModel {
             },
             // The login that doesn't expire, as downloads can outlast the short one.
             authorization: { [weak self] in await self?.audiobooks.client?.streamAuthorizationHeader() ?? "" },
-            allowsCellular: { [settings = system.settings] in settings.settings.downloadOverCellular }
+            allowsCellular: { [settings = system.settings] in settings.settings.downloadOverCellular },
+            fetchCover: { [weak self] itemID in
+                guard let client = self?.audiobooks.client else { return nil }
+                return await BookCoverLoader.shared.data(for: itemID, pixels: 900, client: client)
+            }
         )
+        BookCoverLoader.shared.localCover = { [weak manager] itemID in manager?.localCover(itemID: itemID) }
         books.localFile = { [weak manager] itemID, track in manager?.localFile(itemID: itemID, track: track) }
         audiobooks.onDisconnect = { [weak self] in
             // Nothing could be played or synced without the login.

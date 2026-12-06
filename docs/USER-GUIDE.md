@@ -225,7 +225,7 @@ Your login is kept in the iPhone's Keychain, like your music server's. **Disconn
 
 ### Offline
 
-Open a book and tap **Download**. It saves on this iPhone (Settings > Downloads > **Download over Cellular** applies) and plays without a connection. **Library > Audiobooks > Downloaded** lists saved books and opens them even when the server can't be reached. Swipe a book to remove it, or tap **Remove Download** on its page.
+Open a book and tap **Download**. It saves on this iPhone, with its cover (Settings > Downloads > **Download over Cellular** applies), and plays without a connection. **Library > Audiobooks > Downloaded** lists saved books and opens them even when the server can't be reached. Swipe a book to remove it, or tap **Remove Download** on its page.
 
 ## Your account
 

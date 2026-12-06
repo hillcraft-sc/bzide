@@ -487,7 +487,7 @@ An optional second library on the user's own Audiobookshelf (ABS) server (Gitea 
 - Download saves a book's audio files and its details (chapters, files), so it opens and plays with no server. Files go to `Application Support/BookDownloads/Files/<item id>-<file number>.<extension>`, excluded from backup, with an index beside them.
 - Files come two at a time from `/api/items/{id}/file/{ino}/download` in a background session of its own (`MusicApp.bookDownloads`), carrying the legacy token (or API key) in the `Authorization` header; downloads continue while the app is suspended, are reconnected at launch, and respect Download over Cellular. A failed book stays failed until Try Again (or a relaunch).
 - A file on the device plays from it with no network and no login; a book with some files saved streams the rest. Remove Download (or Disconnect) deletes the files and stops running downloads.
-- Covers aren't saved, so a downloaded book shows the book icon offline.
+- A downloaded book's cover is saved with it (`BookDownloads/Covers/<item id>.jpg`, 900 pixels) and used first, so it shows offline and on the lock screen; one that couldn't be fetched is tried again at the next launch or download. Remove Download deletes it.
 
 ## Accessibility
 
@@ -959,7 +959,7 @@ Run on a physical iPhone. Each line is one check; note failures in `docs/ISSUES.
 - [ ] Play music, then a book: the music pauses. Play a song: the book pauses at its place and the lock screen follows. Sign out of the music server: the book stops.
 - [ ] Add Bookmark in Now Playing: it shows at once on the book's page without leaving it, and in ABS's web player. Rename, delete, tap to play from it.
 - [ ] Sleep timer: a timed stop fades and pauses; End of Chapter pauses as the next chapter begins.
-- [ ] Download a book (progress shows), then use Airplane Mode: Library > Audiobooks > Downloaded opens it and it plays. Listen a minute, turn the network on: the place reaches ABS.
+- [ ] Download a book (progress shows), then use Airplane Mode: Library > Audiobooks > Downloaded opens it and it plays. Listen a minute, turn the network on: the place reaches ABS. The cover shows in the list, the book's page and the lock screen while offline.
 - [ ] Lock the phone while a download runs: it finishes. Remove Download deletes it. With Download over Cellular off, a download waits for Wi-Fi.
 - [ ] Settings > Audiobooks > Disconnect: the switch goes, books stop and downloads are removed.
 - [ ] VoiceOver: book rows read title, author and length; the player's controls name their intervals ("Skip Back 15 Seconds"); the scrubber reads the time; the current chapter is marked "Playing".

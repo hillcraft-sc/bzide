@@ -41,11 +41,11 @@ struct BookDownloadManagerTests {
         transport = FakeHeaderTransport(scratch: directory.appending(path: "scratch"))
     }
 
-    private func manager(cellular: @escaping () -> Bool = { true }) -> BookDownloadManager {
+    private func manager(cellular: @escaping () -> Bool = { true }, cover: (@MainActor (String) async -> Data?)? = nil) -> BookDownloadManager {
         BookDownloadManager(
             directory: directory, transport: transport,
             downloadURL: { item, track in URL(string: "https://books.example.test/api/items/\(item)/file/\(track.index)/download") },
-            authorization: { "Bearer legacy" }, allowsCellular: cellular
+            authorization: { "Bearer legacy" }, allowsCellular: cellular, fetchCover: cover
         )
     }
 
@@ -150,5 +150,37 @@ struct BookDownloadManagerTests {
         await second.resume()
         #expect(transport.canceled == ["zzz|1"])
         #expect(second.state(ofBook: "a") == .downloading(progress: 0))
+    }
+
+    @Test func aDownloadedBooksCoverIsKeptAndRemovedWithIt() async throws {
+        let manager = manager(cover: { _ in Data("jpeg".utf8) })
+        manager.download(book("a", files: 1))
+        await settle()
+        let url = try #require(manager.localCover(itemID: "a"))
+        #expect(try Data(contentsOf: url) == Data("jpeg".utf8))
+        #expect(manager.coverRevision == 1)
+        manager.remove("a")
+        #expect(manager.localCover(itemID: "a") == nil)
+    }
+
+    @Test func aCoverThatCouldntBeFetchedIsTriedAgainAtTheNextResume() async throws {
+        var answers: [Data?] = [nil, Data("jpeg".utf8)]
+        let manager = manager(cover: { _ in answers.removeFirst() })
+        manager.download(book("a", files: 1))
+        await settle()
+        #expect(manager.localCover(itemID: "a") == nil)
+        await manager.resume()
+        await settle()
+        #expect(manager.localCover(itemID: "a") != nil)
+    }
+
+    @Test func aBookWithoutACoverFetchesNothing() async {
+        var asked = false
+        let manager = manager(cover: { _ in asked = true; return Data("x".utf8) })
+        var plain = book("b", files: 1)
+        plain.hasCover = false
+        manager.download(plain)
+        await settle()
+        #expect(!asked)
     }
 }

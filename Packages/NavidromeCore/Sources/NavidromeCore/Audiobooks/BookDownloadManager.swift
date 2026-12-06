@@ -109,6 +109,8 @@ struct BookDownloadIndex: Sendable, Equatable, Codable {
 @Observable
 public final class BookDownloadManager {
     public private(set) var books: [DownloadedBook] = []
+    /// Changes when a cover is saved, so a screen showing the placeholder can look again.
+    public private(set) var coverRevision = 0
 
     private var files: [String: StoredFile] = [:]
     private var active: [String: Double?] = [:]
@@ -122,6 +124,9 @@ public final class BookDownloadManager {
     /// The login header, asked for as each file starts.
     @ObservationIgnored private let authorization: () async -> String
     @ObservationIgnored private let allowsCellular: () -> Bool
+    /// Fetches a book's cover (the original size), to keep with the download.
+    @ObservationIgnored private let fetchCover: (@MainActor (String) async -> Data?)?
+    @ObservationIgnored private var fetchingCovers = Set<String>()
 
     static let maxConcurrent = 2
     nonisolated static let directoryName = "BookDownloads"
@@ -130,8 +135,10 @@ public final class BookDownloadManager {
     public init(
         directory: URL, transport: any HeaderDownloadTransport,
         downloadURL: @escaping (String, AudioTrack) -> URL?, authorization: @escaping () async -> String,
-        allowsCellular: @escaping () -> Bool
+        allowsCellular: @escaping () -> Bool,
+        fetchCover: (@MainActor (String) async -> Data?)? = nil
     ) {
+        self.fetchCover = fetchCover
         self.directory = directory
         self.transport = transport
         self.downloadURL = downloadURL
@@ -157,6 +164,18 @@ public final class BookDownloadManager {
         guard let stored = files[Self.key(itemID, track)] else { return nil }
         let url = filesDirectory.appending(path: stored.fileName)
         return FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) ? url : nil
+    }
+
+    /// A downloaded book's cover, if it was saved.
+    public func localCover(itemID: String) -> URL? {
+        let url = coverURL(itemID)
+        return FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) ? url : nil
+    }
+
+    private func coverURL(_ itemID: String) -> URL {
+        // The id is the server's; keep it from naming anything but a file here.
+        let safe = itemID.replacingOccurrences(of: "/", with: "_")
+        return directory.appending(path: "Covers").appending(path: "\(safe).jpg")
     }
 
     public func state(ofBook itemID: String) -> BookDownloadState {
@@ -202,11 +221,38 @@ public final class BookDownloadManager {
         for track in book.tracks { failures[Self.key(book.id, track)] = nil }
         saveIndex()
         startWaitingDownloads()
+        fetchMissingCovers()
+    }
+
+    /// Keeps each downloaded book's cover on the device, so it shows offline.
+    /// A cover that can't be fetched now is tried again at the next launch or download.
+    private func fetchMissingCovers() {
+        guard let fetchCover else { return }
+        for downloaded in books where downloaded.book.hasCover {
+            let id = downloaded.id
+            guard localCover(itemID: id) == nil, fetchingCovers.insert(id).inserted else { continue }
+            Task { [weak self] in
+                let data = await fetchCover(id)
+                guard let self else { return }
+                fetchingCovers.remove(id)
+                // Removed while it was being fetched: nothing wants it now.
+                guard let data, !data.isEmpty, books.contains(where: { $0.id == id }) else { return }
+                let url = coverURL(id)
+                do {
+                    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try data.write(to: url, options: .atomic)
+                    coverRevision += 1
+                } catch {
+                    Self.logger.error("Couldn't save a cover: \(String(describing: error), privacy: .public)")
+                }
+            }
+        }
     }
 
     public func remove(_ itemID: String) {
         guard let removed = books.first(where: { $0.id == itemID }) else { return }
         books.removeAll { $0.id == itemID }
+        try? FileManager.default.removeItem(at: coverURL(itemID))
         for track in removed.book.tracks {
             let key = Self.key(itemID, track)
             if let stored = files.removeValue(forKey: key) {
@@ -238,6 +284,7 @@ public final class BookDownloadManager {
             }
         }
         startWaitingDownloads()
+        fetchMissingCovers()
     }
 
     // MARK: - Downloading
