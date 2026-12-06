@@ -7,25 +7,27 @@ import SwiftUI
 /// iPhone's, by the same models.
 struct MacSettings: View {
     let model: AppModel
+    /// Which tab is showing; the sidebar's Connect Audiobookshelf link sets it.
+    @AppStorage("macSettingsTab") private var tab = "general"
 
     var body: some View {
         if let library = model.library {
-            TabView {
-                Tab("General", systemImage: "gearshape") { GeneralPane(model: model, library: library) }
-                Tab("Playback", systemImage: "play.circle") { PlaybackPane(model: model, library: library) }
-                Tab("Library", systemImage: "square.stack") { LibraryPane(library: library) }
-                Tab("Downloads", systemImage: "arrow.down.circle") { DownloadsPane(library: library) }
-                Tab("Lyrics", systemImage: "quote.bubble") { LyricsPane(library: library) }
-                Tab("Radio", systemImage: "dot.radiowaves.left.and.right") { RadioPane(library: library) }
-                Tab("Visualizer", systemImage: "waveform") { VisualizerPane(library: library) }
-                Tab("Equalizer", systemImage: "slider.vertical.3") { MacEqualizerPanel(equalizer: model.equalizer).padding() }
+            TabView(selection: $tab) {
+                Tab("General", systemImage: "gearshape", value: "general") { GeneralPane(model: model, library: library) }
+                Tab("Playback", systemImage: "play.circle", value: "playback") { PlaybackPane(model: model, library: library) }
+                Tab("Library", systemImage: "square.stack", value: "library") { LibraryPane(library: library) }
+                Tab("Downloads", systemImage: "arrow.down.circle", value: "downloads") { DownloadsPane(library: library) }
+                Tab("Lyrics", systemImage: "quote.bubble", value: "lyrics") { LyricsPane(library: library) }
+                Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: "radio") { RadioPane(library: library) }
+                Tab("Visualizer", systemImage: "waveform", value: "visualizer") { VisualizerPane(library: library) }
+                Tab("Equalizer", systemImage: "slider.vertical.3", value: "equalizer") { MacEqualizerPanel(equalizer: model.equalizer).padding() }
                 Group {
-                    Tab("Wishlist", systemImage: "tag") { WishlistPane(library: library) }
-                    Tab("Audiobooks", systemImage: "books.vertical") { AudiobooksPane(model: model) }
+                    Tab("Wishlist", systemImage: "tag", value: "wishlist") { WishlistPane(library: library) }
+                    Tab("Audiobooks", systemImage: "books.vertical", value: "audiobooks") { AudiobooksPane(model: model) }
                 }
-                Tab("Help", systemImage: "questionmark.circle") { MacHelpPane() }
+                Tab("Help", systemImage: "questionmark.circle", value: "help") { MacHelpPane() }
             }
-            .frame(width: 640, height: 560)
+            .frame(width: 960, height: 560)
         } else {
             ContentUnavailableView("Not Connected", systemImage: "gear", description: Text("Connect to a server in the main window first."))
                 .frame(width: 520, height: 320)

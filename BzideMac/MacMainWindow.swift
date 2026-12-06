@@ -205,6 +205,7 @@ struct MacMainWindow: View {
                 Section("Audiobooks") {
                     SettingsLink { Label("Connect Audiobookshelf…", systemImage: "books.vertical") }
                         .buttonStyle(.plain)
+                        .simultaneousGesture(TapGesture().onEnded { UserDefaults.standard.set("audiobooks", forKey: "macSettingsTab") })
                 }
             }
             Section {
