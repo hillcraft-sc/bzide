@@ -1,0 +1,42 @@
+import NavidromeCore
+import SwiftUI
+
+// The Mac app's themes are the iPhone's (`appTheme`: light or dark, the accent,
+// `themePalette`). A theme's colors reach the Mac in three places: the window
+// behind everything, the sidebar, and the bars. Lists and tables are made
+// transparent so the window's color shows through. The System, Light and
+// Dark themes have no palette and keep the Mac's own materials.
+
+extension View {
+    /// Applied once at the root of a window: the theme (see `appTheme`), the
+    /// window's background, and transparent lists, tables and forms.
+    func macTheme(_ appearance: AppearanceModel) -> some View {
+        appTheme(appearance).modifier(MacThemeRoot())
+    }
+
+    /// The theme's color behind a sidebar or bar; the Mac's material without one.
+    func macThemedBar(sidebar: Bool = false) -> some View {
+        modifier(MacThemedBar(sidebar: sidebar))
+    }
+}
+
+private struct MacThemeRoot: ViewModifier {
+    @Environment(\.themePalette) private var palette
+
+    // Always the same modifiers, with nil or default values for the system
+    // themes: an `if` would rebuild the window when the theme changes.
+    func body(content: Content) -> some View {
+        content
+            .scrollContentBackground(palette == nil ? .automatic : .hidden)
+            .containerBackground(palette.map { Color($0.base) } ?? Color(nsColor: .windowBackgroundColor), for: .window)
+    }
+}
+
+private struct MacThemedBar: ViewModifier {
+    let sidebar: Bool
+    @Environment(\.themePalette) private var palette
+
+    func body(content: Content) -> some View {
+        content.background(palette.map { AnyShapeStyle(Color($0.mantle)) } ?? (sidebar ? AnyShapeStyle(Color.clear) : AnyShapeStyle(Material.bar)))
+    }
+}

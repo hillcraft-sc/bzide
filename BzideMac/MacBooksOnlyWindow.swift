@@ -25,6 +25,7 @@ struct MacBooksOnlyWindow: View {
                         }
                     }
                 }
+                .macThemedBar(sidebar: true)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 280)
             } detail: {
                 NavigationStack(path: $path) {

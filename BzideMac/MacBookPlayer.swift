@@ -67,7 +67,7 @@ struct MacBookBar: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
-        .background(.bar)
+        .macThemedBar()
         .overlay(alignment: .top) { Divider() }
     }
 }

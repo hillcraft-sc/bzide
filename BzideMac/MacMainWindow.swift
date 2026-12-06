@@ -43,7 +43,7 @@ struct MacMainWindow: View {
     var body: some View {
         VStack(spacing: 0) {
         NavigationSplitView(columnVisibility: $columns) {
-            sidebar.navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
+            sidebar.macThemedBar(sidebar: true).navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
         } detail: {
             NavigationStack(path: $path) {
                 page
@@ -342,7 +342,7 @@ struct MacPlayerBar: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
-        .background(.bar)
+        .macThemedBar()
         .overlay(alignment: .top) { Divider() }
     }
 

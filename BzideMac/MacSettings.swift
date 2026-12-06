@@ -56,6 +56,7 @@ private struct GeneralPane: View {
     var body: some View {
         Form {
             MacProfileSection(profile: profile)
+            AppearanceSection(appearance: model.appearance)
             Section("Account") {
                 if let account = model.account {
                     LabeledContent("Server", value: account.server)

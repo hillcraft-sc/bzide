@@ -11,6 +11,7 @@ struct BzideMacApp: App {
     var body: some Scene {
         WindowGroup("Bzide", id: "main") {
             MacRoot(model: model)
+                .macTheme(model.appearance)
                 .frame(minWidth: 980, minHeight: 620)
         }
         .commands { MacCommands(model: model) }
@@ -18,12 +19,14 @@ struct BzideMacApp: App {
         // Always-on-top little player, from the Window menu.
         Window("Mini Player", id: "mini") {
             MacMiniPlayer(model: model)
+                .macTheme(model.appearance)
         }
         .windowResizability(.contentSize)
         .windowLevel(.floating)
 
         Settings {
             MacSettings(model: model)
+                .macTheme(model.appearance)
         }
     }
 }
