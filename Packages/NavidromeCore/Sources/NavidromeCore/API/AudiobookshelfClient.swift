@@ -214,11 +214,28 @@ public actor AudiobookshelfClient {
         case author = "media.metadata.authorName"
         case added = "addedAt"
         case duration = "media.duration"
+        /// A series' own order (the number each book has in it); only meaningful with a series filter.
+        case sequence = "sequence"
+    }
+
+    /// Limits a book list to one author's or one series' books.
+    public enum BookFilter: Sendable, Equatable {
+        case author(String)
+        case series(String)
+
+        /// What the server wants: the kind, a dot, and the id in base64.
+        var queryValue: String {
+            switch self {
+            case .author(let id): "authors.\(Data(id.utf8).base64EncodedString())"
+            case .series(let id): "series.\(Data(id.utf8).base64EncodedString())"
+            }
+        }
     }
 
     /// One page of a library's books. `page` counts from 0.
     public func books(
-        in libraryID: String, page: Int = 0, limit: Int = 50, sort: Sort = .title, descending: Bool = false
+        in libraryID: String, page: Int = 0, limit: Int = 50, sort: Sort = .title, descending: Bool = false,
+        filter: BookFilter? = nil
     ) async throws -> BookPage {
         struct Answer: Decodable {
             let results: [BookSummary]
@@ -233,9 +250,9 @@ public actor AudiobookshelfClient {
                 self.page = c.lenientInt(.page)
             }
         }
-        let data = try await send("GET", "/api/libraries/\(libraryID)/items", query: [
-            "limit": "\(limit)", "page": "\(page)", "sort": sort.rawValue, "desc": descending ? "1" : "0", "minified": "1",
-        ])
+        var query = ["limit": "\(limit)", "page": "\(page)", "sort": sort.rawValue, "desc": descending ? "1" : "0", "minified": "1"]
+        if let filter { query["filter"] = filter.queryValue }
+        let data = try await send("GET", "/api/libraries/\(libraryID)/items", query: query)
         let answer = try Self.decode(Answer.self, from: data)
         return BookPage(books: answer.results, total: answer.total ?? answer.results.count, page: answer.page ?? page)
     }
@@ -263,6 +280,26 @@ public actor AudiobookshelfClient {
             guard shelf.type == "book", let id = shelf.id, !shelf.entities.isEmpty else { return nil }
             return BookShelf(id: id, label: shelf.label ?? id, books: shelf.entities)
         }
+    }
+
+    /// The library's series, a page at a time, by name. `page` counts from 0.
+    public func series(in libraryID: String, page: Int = 0, limit: Int = 50) async throws -> BookSeriesPage {
+        struct Answer: Decodable {
+            let results: [BookSeries]
+            let total: Int?
+
+            private enum Keys: String, CodingKey { case results, total }
+            init(from decoder: any Decoder) throws {
+                let c = try decoder.container(keyedBy: Keys.self)
+                results = c.lossyArray(BookSeries.self, forKey: .results)
+                total = c.lenientInt(.total)
+            }
+        }
+        let data = try await send("GET", "/api/libraries/\(libraryID)/series", query: [
+            "limit": "\(limit)", "page": "\(page)", "sort": "name", "desc": "0",
+        ])
+        let answer = try Self.decode(Answer.self, from: data)
+        return BookSeriesPage(series: answer.results, total: answer.total ?? answer.results.count)
     }
 
     public func authors(in libraryID: String) async throws -> [AudiobookAuthor] {
@@ -488,6 +525,8 @@ public actor AudiobookshelfClient {
         let prefix = components.path.hasSuffix("/") ? String(components.path.dropLast()) : components.path
         components.path = prefix + path
         components.queryItems = query.isEmpty ? nil : query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
+        // A "+" in a query is read as a space by the server; base64 filters can contain one.
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         return components.url
     }
 

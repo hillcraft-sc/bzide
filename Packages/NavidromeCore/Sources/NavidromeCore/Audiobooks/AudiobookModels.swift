@@ -11,7 +11,7 @@ private enum ServerKeys: String, CodingKey {
     case libraryId, libraryItemId, libraryItem, mediaType, userMediaProgress
     case currentTime, progress, isFinished, lastUpdate, time, createdAt
     case displayTitle, displayAuthor, audioTracks, mediaMetadata
-    case label, type, entities, numBooks
+    case label, type, entities, numBooks, books
 }
 
 extension KeyedDecodingContainer {
@@ -366,4 +366,23 @@ extension PlaySession: Decodable {
 public struct BookSearchResults: Sendable, Equatable {
     public var books: [BookSummary]
     public var authors: [AudiobookAuthor]
+}
+
+/// A series of books, with the books the server lists for it.
+public struct BookSeries: Sendable, Equatable, Identifiable {
+    public var id: String
+    public var name: String
+    public var books: [BookSummary]
+}
+
+extension BookSeries: Decodable {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: ServerKeys.self)
+        self.init(id: try c.requiredID(.id), name: c.lenientString(.name) ?? "", books: c.lossyArray(BookSummary.self, forKey: .books))
+    }
+}
+
+public struct BookSeriesPage: Sendable, Equatable {
+    public var series: [BookSeries]
+    public var total: Int
 }

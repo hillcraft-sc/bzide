@@ -463,7 +463,7 @@ An optional second library on the user's own Audiobookshelf (ABS) server (Gitea 
 
 ### Library
 
-- Library's first row is a Music | Audiobooks switch, shown only when connected; the choice is remembered. Audiobooks shows the shelves from `/personalized` (Continue Listening, Recently Added, ...), All Books (50 a page, loaded as the list is scrolled; sort by title, author, date added or length, with a first direction of ascending, ascending, newest first, longest first; the same sort again flips it), and search (books, after a 300 ms pause). A refresh that fails keeps what was shown. A failed next page waits for an explicit Try Again.
+- Library's first row is a Music | Audiobooks switch, shown only when connected; the choice is remembered. Audiobooks shows the shelves from `/personalized` (Continue Listening, Recently Added, ...), All Books (50 a page, loaded as the list is scrolled; sort by title, author, date added or length, with a first direction of ascending, ascending, newest first, longest first; the same sort again flips it), Authors (by name, with how many books each has) and Series (by name, 50 a page), each opening that author's or series' books (the list filtered by `filter=authors.<base64 id>` or `series.<base64 id>`; a series is in its own order, `sort=sequence`, without the Sort menu), and search (books and authors, after a 300 ms pause). A refresh that fails keeps what was shown. A failed next page waits for an explicit Try Again.
 - A book's page: cover, title, authors, narrators, series, length, Play / Resume / Pause with progress, Download, About, Bookmarks, Chapters. Opened without the server, it shows the copy saved with a downloaded book.
 
 ### Playback
@@ -949,6 +949,7 @@ Run on a physical iPhone. Each line is one check; note failures in `docs/ISSUES.
 ### Audiobooks (needs an Audiobookshelf server; a multi-file book and a single-file book with chapters)
 - [ ] Settings > Audiobooks: enter the address. Only the sign-in methods the server offers are shown; with single sign-on, the button carries the server's own text. Sign in with each method you use. The Library tab then has a Music | Audiobooks switch; disconnected, it doesn't.
 - [ ] Single sign-on with `bzide://oauth` not yet allowed on the server: sign-in stops with a message naming the address. Allow it and sign in again: it works.
+- [ ] Authors and Series: Authors lists everyone with their book counts and opens that author's books; Series lists the series and opens its books in series order; searching an author's name offers the author. A library with no series says so.
 - [ ] Audiobooks: shelves load; Continue Listening shows a book started in ABS's web player at its place. All Books sorts by each choice and flips on a second tap; search finds a book by title and author. Covers show.
 - [ ] Play a book: it plays; the mini player, Now Playing, lock screen and Control Center show the chapter and cover; skip back 15, skip forward 30, speed, and the scrubber work.
 - [ ] Settings > Audiobooks > Listening: change Skip Back and Skip Forward; the player's buttons say the new lengths (VoiceOver too), the lock screen's skip buttons jump that far, and the choice survives a relaunch. Playback Speed there and in the player stay the same.

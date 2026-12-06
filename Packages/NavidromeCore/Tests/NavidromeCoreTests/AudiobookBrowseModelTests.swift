@@ -136,4 +136,73 @@ struct AudiobookBrowseModelTests {
         #expect(AudiobookshelfClient.Sort.added.startsDescending)
         #expect(!AudiobookshelfClient.Sort.title.startsDescending)
     }
+
+    // MARK: Authors and series
+
+    @Test func aFilterGoesToTheServerAsKindAndBase64Id() async throws {
+        let transport = FakeTransport(.json(page(["a"], total: 1)), .json(page(["b"], total: 1)))
+        let byAuthor = AudiobookListModel(client: client(transport), libraryID: "lib-1", filter: .author("author-1"))
+        await byAuthor.load()
+        let bySeries = AudiobookListModel(client: client(transport), libraryID: "lib-1", sort: .sequence, filter: .series("series-1"))
+        await bySeries.load()
+        let requests = await transport.requests.compactMap(\.url)
+        #expect(requests[0].queryParameters["filter"] == "authors.\(Data("author-1".utf8).base64EncodedString())")
+        #expect(requests[1].queryParameters["filter"] == "series.\(Data("series-1".utf8).base64EncodedString())")
+        #expect(requests[1].queryParameters["sort"] == "sequence")
+        #expect(byAuthor.books.map(\.id) == ["a"])
+    }
+
+    @Test func aPlusInABase64FilterIsEscapedSoItIsntReadAsASpace() async throws {
+        // "~~?" encodes to "fn4/" and ">>>" to "Pj4+": ids can contain either.
+        let transport = FakeTransport(.json(page([], total: 0)))
+        let model = AudiobookListModel(client: client(transport), libraryID: "lib-1", filter: .author(">>>"))
+        await model.load()
+        let url = try #require(await transport.requests.first?.url)
+        #expect(url.absoluteString.contains("authors.Pj4%2B"))
+        #expect(!url.absoluteString.contains("Pj4+"))
+    }
+
+    @Test func theSeriesListLoadsAndPages() async throws {
+        let transport = FakeTransport(.json(try Fixture.json("abs-series")))
+        let model = AudiobookSeriesModel(client: client(transport), libraryID: "lib-1")
+        await model.load()
+        #expect(model.series.map(\.name) == ["Test Series"])
+        #expect(model.series.first?.books.count == 2)
+        #expect(!model.hasMore)
+        let query = try #require(await transport.requests.first?.url).queryParameters
+        #expect(query["sort"] == "name")
+        #expect(query["page"] == "0")
+    }
+
+    @Test func aFailedSeriesPageWaitsForRetry() async throws {
+        let one = #"{"results":[{"id":"s1","name":"A","books":[]}],"total":2}"#
+        let two = #"{"results":[{"id":"s2","name":"B","books":[]}],"total":2}"#
+        let transport = FakeTransport(.json(one), .json("oops", status: 500), .json(two))
+        let model = AudiobookSeriesModel(client: client(transport), libraryID: "lib-1", pageSize: 1)
+        await model.load()
+        await model.loadMoreIfNeeded(at: model.series[0])
+        #expect(model.loadMoreError != nil)
+        await model.loadMoreIfNeeded(at: model.series[0])
+        #expect(await transport.requests.count == 2)
+        await model.loadMore()
+        #expect(model.series.map(\.id) == ["s1", "s2"])
+    }
+
+    @Test func authorsComeSortedByName() async throws {
+        let json = #"{"authors":[{"id":"2","name":"Zed","numBooks":1},{"id":"1","name":"Abe","numBooks":3}]}"#
+        let model = AudiobookAuthorsModel(client: client(FakeTransport(.json(json))), libraryID: "lib-1")
+        await model.load()
+        guard case .loaded(let authors) = model.state else { Issue.record("Expected authors"); return }
+        #expect(authors.map(\.name) == ["Abe", "Zed"])
+        #expect(authors.first?.bookCount == 3)
+    }
+
+    @Test func aSeriesBooksFixtureKeepsItsOrder() async throws {
+        let model = AudiobookListModel(
+            client: client(FakeTransport(.json(try Fixture.json("abs-items-in-series")))), libraryID: "lib-1", sort: .sequence,
+            filter: .series("x")
+        )
+        await model.load()
+        #expect(model.books.map(\.title) == ["Single File Book", "Multi File Book"])
+    }
 }

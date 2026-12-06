@@ -10,6 +10,7 @@ extension AudiobookshelfClient.Sort: CaseIterable {
         case .author: "Author"
         case .added: "Recently Added"
         case .duration: "Length"
+        case .sequence: "Series Order"
         }
     }
 
@@ -72,11 +73,17 @@ public final class AudiobookListModel {
     @ObservationIgnored private let client: AudiobookshelfClient
     @ObservationIgnored private let libraryID: String
     @ObservationIgnored private let pageSize: Int
+    /// One author's or one series' books only.
+    @ObservationIgnored private let filter: AudiobookshelfClient.BookFilter?
     @ObservationIgnored private var nextPage = 0
     /// Bumped by a new sort, so a page still on its way for the old one is dropped.
     @ObservationIgnored private var generation = 0
 
-    public init(client: AudiobookshelfClient, libraryID: String, sort: AudiobookshelfClient.Sort = .title, pageSize: Int = 50) {
+    public init(
+        client: AudiobookshelfClient, libraryID: String, sort: AudiobookshelfClient.Sort = .title, pageSize: Int = 50,
+        filter: AudiobookshelfClient.BookFilter? = nil
+    ) {
+        self.filter = filter
         self.client = client
         self.libraryID = libraryID
         self.sort = sort
@@ -99,7 +106,7 @@ public final class AudiobookListModel {
         isLoadingMore = false
         state = .loading
         do {
-            let page = try await client.books(in: libraryID, page: 0, limit: pageSize, sort: sort, descending: descending)
+            let page = try await client.books(in: libraryID, page: 0, limit: pageSize, sort: sort, descending: descending, filter: filter)
             guard mine == generation else { return }
             total = page.total
             nextPage = 1
@@ -135,7 +142,7 @@ public final class AudiobookListModel {
         loadMoreError = nil
         defer { isLoadingMore = false }
         do {
-            let page = try await client.books(in: libraryID, page: nextPage, limit: pageSize, sort: sort, descending: descending)
+            let page = try await client.books(in: libraryID, page: nextPage, limit: pageSize, sort: sort, descending: descending, filter: filter)
             guard mine == generation else { return }
             nextPage += 1
             total = page.total
@@ -145,6 +152,95 @@ public final class AudiobookListModel {
         } catch {
             guard mine == generation, !Task.isCancelled else { return }
             loadMoreError = error.localizedDescription
+        }
+    }
+}
+
+/// Every author in the library, by name.
+@MainActor
+@Observable
+public final class AudiobookAuthorsModel {
+    public private(set) var state: LoadState<[AudiobookAuthor]> = .loading
+
+    @ObservationIgnored private let client: AudiobookshelfClient
+    @ObservationIgnored private let libraryID: String
+
+    public init(client: AudiobookshelfClient, libraryID: String) {
+        self.client = client
+        self.libraryID = libraryID
+    }
+
+    public func load() async {
+        if case .loaded = state {} else { state = .loading }
+        do {
+            let authors = try await client.authors(in: libraryID)
+            state = .loaded(authors.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending })
+        } catch {
+            if Task.isCancelled { return }
+            if case .loaded = state {} else { state = .failed(error.localizedDescription) }
+        }
+    }
+}
+
+/// The library's series, a page at a time.
+@MainActor
+@Observable
+public final class AudiobookSeriesModel {
+    public private(set) var state: LoadState<[BookSeries]> = .loading
+    public private(set) var total = 0
+    public private(set) var isLoadingMore = false
+    public private(set) var loadMoreError: String?
+
+    @ObservationIgnored private let client: AudiobookshelfClient
+    @ObservationIgnored private let libraryID: String
+    @ObservationIgnored private let pageSize: Int
+    @ObservationIgnored private var nextPage = 0
+
+    public init(client: AudiobookshelfClient, libraryID: String, pageSize: Int = 50) {
+        self.client = client
+        self.libraryID = libraryID
+        self.pageSize = pageSize
+    }
+
+    public var series: [BookSeries] {
+        if case .loaded(let series) = state { series } else { [] }
+    }
+
+    public var hasMore: Bool { series.count < total }
+
+    public func load() async {
+        nextPage = 0
+        loadMoreError = nil
+        state = .loading
+        do {
+            let page = try await client.series(in: libraryID, page: 0, limit: pageSize)
+            total = page.total
+            nextPage = 1
+            state = .loaded(page.series)
+        } catch {
+            if !Task.isCancelled { state = .failed(error.localizedDescription) }
+        }
+    }
+
+    public func loadMoreIfNeeded(at item: BookSeries) async {
+        guard hasMore, !isLoadingMore, loadMoreError == nil, let index = series.firstIndex(where: { $0.id == item.id }),
+              index >= series.count - 10 else { return }
+        await loadMore()
+    }
+
+    public func loadMore() async {
+        guard hasMore, !isLoadingMore else { return }
+        isLoadingMore = true
+        loadMoreError = nil
+        defer { isLoadingMore = false }
+        do {
+            let page = try await client.series(in: libraryID, page: nextPage, limit: pageSize)
+            nextPage += 1
+            total = page.total
+            let known = Set(series.map(\.id))
+            state = .loaded(series + page.series.filter { !known.contains($0.id) })
+        } catch {
+            if !Task.isCancelled { loadMoreError = error.localizedDescription }
         }
     }
 }

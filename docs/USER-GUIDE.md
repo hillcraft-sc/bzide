@@ -215,7 +215,7 @@ Your login is kept in the iPhone's Keychain, like your music server's. **Disconn
 
 ### Listening
 
-- At the top of Library, choose **Audiobooks**. You get **Continue Listening**, **Recently Added** and the server's other shelves, **All Books** (sort by title, author, recently added or length; tap the same sort again to flip it), and search.
+- At the top of Library, choose **Audiobooks**. You get **Continue Listening**, **Recently Added** and the server's other shelves, **All Books** (sort by title, author, recently added or length; tap the same sort again to flip it), **Authors**, **Series** (a series' books are in series order), and search, which finds authors too.
 - Tap a book to see its details, then **Play** (or **Resume**). The mini player and Now Playing work for the book: chapters, skip back and forward, and a **speed** from 0.5× to 3×, which Bzide remembers.
 - Bzide keeps your place on the server as you listen, so Audiobookshelf's web page and apps show it, and picks up wherever you left off in any of them. Listening without a connection is saved and sent later.
 - **Chapters and bookmarks:** the list button in Now Playing opens them. **Add Bookmark** saves the place, named for the chapter; tap a bookmark to play from it, swipe to delete, long-press to rename. Bookmarks are on the server, so other apps see them.

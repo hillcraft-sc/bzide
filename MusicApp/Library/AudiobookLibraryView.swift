@@ -102,9 +102,19 @@ private struct AudiobookHomeContent: View {
             }
             Section {
                 NavigationLink {
-                    AllBooksView(client: client, engine: engine, downloads: downloads, model: list)
+                    BookListView(title: "All Books", client: client, engine: engine, downloads: downloads, model: list, showsSort: true)
                 } label: {
                     Label("All Books", systemImage: "books.vertical")
+                }
+                NavigationLink {
+                    AuthorsView(client: client, libraryID: libraryID, engine: engine, downloads: downloads)
+                } label: {
+                    Label("Authors", systemImage: "person.2")
+                }
+                NavigationLink {
+                    SeriesListView(client: client, libraryID: libraryID, engine: engine, downloads: downloads)
+                } label: {
+                    Label("Series", systemImage: "rectangle.stack")
                 }
             }
             .themedRows(grouped: true)
@@ -120,8 +130,23 @@ private struct AudiobookHomeContent: View {
         case .failed(let message)?:
             Section { Text(message).foregroundStyle(.secondary) }
         case .loaded(let results)?:
+            if !results.authors.isEmpty {
+                Section("Authors") {
+                    ForEach(results.authors) { author in
+                        NavigationLink {
+                            FilteredBooksView(
+                                title: author.name, client: client, libraryID: libraryID, engine: engine, downloads: downloads,
+                                filter: .author(author.id), sort: .title
+                            )
+                        } label: {
+                            AuthorRow(author: author)
+                        }
+                    }
+                }
+                .themedRows(grouped: true)
+            }
             if results.books.isEmpty {
-                Section { Text("No books found.").foregroundStyle(.secondary) }
+                if results.authors.isEmpty { Section { Text("Nothing found.").foregroundStyle(.secondary) } }
             } else {
                 Section("Books") {
                     ForEach(results.books) { BookLink(client: client, book: $0, engine: engine, downloads: downloads) }
@@ -133,11 +158,14 @@ private struct AudiobookHomeContent: View {
 }
 
 /// Every book, a page at a time, sortable.
-private struct AllBooksView: View {
+struct BookListView: View {
+    let title: String
     let client: AudiobookshelfClient
     let engine: AudiobookEngine
     let downloads: BookDownloadManager
     let model: AudiobookListModel
+    /// Off for a series, which is always in its own order.
+    let showsSort: Bool
 
     var body: some View {
         List {
@@ -168,10 +196,11 @@ private struct AllBooksView: View {
             }
         }
         .themedList(grouped: true)
-        .navigationTitle("All Books")
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem {
+                if showsSort {
                 Menu("Sort", systemImage: "arrow.up.arrow.down") {
                     ForEach(AudiobookshelfClient.Sort.allCases, id: \.self) { sort in
                         Button {
@@ -185,6 +214,7 @@ private struct AllBooksView: View {
                             }
                         }
                     }
+                }
                 }
             }
         }
@@ -231,5 +261,161 @@ struct BookRow: View {
         .accessibilityLabel([book.title, book.author.map { "by \($0)" }, book.duration > 0
             ? Duration.seconds(book.duration).formatted(.units(allowed: [.hours, .minutes], width: .wide)) : nil]
             .compactMap { $0 }.joined(separator: ", "))
+    }
+}
+
+/// A filtered list of books (one author's, or one series'), with its own model.
+struct FilteredBooksView: View {
+    let title: String
+    let client: AudiobookshelfClient
+    let engine: AudiobookEngine
+    let downloads: BookDownloadManager
+    let showsSort: Bool
+    @State private var model: AudiobookListModel
+
+    init(
+        title: String, client: AudiobookshelfClient, libraryID: String, engine: AudiobookEngine, downloads: BookDownloadManager,
+        filter: AudiobookshelfClient.BookFilter, sort: AudiobookshelfClient.Sort
+    ) {
+        self.title = title
+        self.client = client
+        self.engine = engine
+        self.downloads = downloads
+        showsSort = sort != .sequence
+        _model = State(initialValue: AudiobookListModel(client: client, libraryID: libraryID, sort: sort, filter: filter))
+    }
+
+    var body: some View {
+        BookListView(title: title, client: client, engine: engine, downloads: downloads, model: model, showsSort: showsSort)
+    }
+}
+
+struct AuthorRow: View {
+    let author: AudiobookAuthor
+
+    var body: some View {
+        HStack {
+            Text(author.name)
+            Spacer()
+            if author.bookCount > 0 { Text("\(author.bookCount)").foregroundStyle(.secondary) }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(author.bookCount > 0
+            ? "\(author.name), \(author.bookCount) \(author.bookCount == 1 ? "book" : "books")" : author.name)
+    }
+}
+
+struct AuthorsView: View {
+    let client: AudiobookshelfClient
+    let libraryID: String
+    let engine: AudiobookEngine
+    let downloads: BookDownloadManager
+    @State private var model: AudiobookAuthorsModel
+
+    init(client: AudiobookshelfClient, libraryID: String, engine: AudiobookEngine, downloads: BookDownloadManager) {
+        self.client = client
+        self.libraryID = libraryID
+        self.engine = engine
+        self.downloads = downloads
+        _model = State(initialValue: AudiobookAuthorsModel(client: client, libraryID: libraryID))
+    }
+
+    var body: some View {
+        List {
+            switch model.state {
+            case .loading:
+                Section { ProgressView().frame(maxWidth: .infinity) }
+            case .failed(let message):
+                Section {
+                    Text(message).foregroundStyle(.secondary)
+                    Button("Try Again") { Task { await model.load() } }
+                }
+            case .loaded(let authors):
+                Section {
+                    ForEach(authors) { author in
+                        NavigationLink {
+                            FilteredBooksView(
+                                title: author.name, client: client, libraryID: libraryID, engine: engine, downloads: downloads,
+                                filter: .author(author.id), sort: .title
+                            )
+                        } label: {
+                            AuthorRow(author: author)
+                        }
+                    }
+                }
+                .themedRows(grouped: true)
+            }
+        }
+        .themedList(grouped: true)
+        .navigationTitle("Authors")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { if case .loading = model.state { await model.load() } }
+        .refreshable { await model.load() }
+    }
+}
+
+struct SeriesListView: View {
+    let client: AudiobookshelfClient
+    let libraryID: String
+    let engine: AudiobookEngine
+    let downloads: BookDownloadManager
+    @State private var model: AudiobookSeriesModel
+
+    init(client: AudiobookshelfClient, libraryID: String, engine: AudiobookEngine, downloads: BookDownloadManager) {
+        self.client = client
+        self.libraryID = libraryID
+        self.engine = engine
+        self.downloads = downloads
+        _model = State(initialValue: AudiobookSeriesModel(client: client, libraryID: libraryID))
+    }
+
+    var body: some View {
+        List {
+            switch model.state {
+            case .loading:
+                Section { ProgressView().frame(maxWidth: .infinity) }
+            case .failed(let message):
+                Section {
+                    Text(message).foregroundStyle(.secondary)
+                    Button("Try Again") { Task { await model.load() } }
+                }
+            case .loaded(let all):
+                Section {
+                    ForEach(all) { series in
+                        NavigationLink {
+                            FilteredBooksView(
+                                title: series.name, client: client, libraryID: libraryID, engine: engine, downloads: downloads,
+                                filter: .series(series.id), sort: .sequence
+                            )
+                        } label: {
+                            HStack {
+                                Text(series.name)
+                                Spacer()
+                                if !series.books.isEmpty { Text("\(series.books.count)").foregroundStyle(.secondary) }
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                        .task { await model.loadMoreIfNeeded(at: series) }
+                    }
+                    if let error = model.loadMoreError {
+                        Text("Couldn't load more: \(error)").font(.footnote).foregroundStyle(.secondary)
+                        Button("Try Again") { Task { await model.loadMore() } }
+                    } else if model.isLoadingMore {
+                        ProgressView().frame(maxWidth: .infinity)
+                    }
+                }
+                .themedRows(grouped: true)
+            }
+        }
+        .themedList(grouped: true)
+        .navigationTitle("Series")
+        .navigationBarTitleDisplayMode(.inline)
+        .overlay {
+            if case .loaded(let all) = model.state, all.isEmpty {
+                ContentUnavailableView("No Series", systemImage: "rectangle.stack", description: Text("None of your books are in a series."))
+            }
+        }
+        .task { if case .loading = model.state { await model.load() } }
+        .refreshable { await model.load() }
     }
 }
