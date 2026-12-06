@@ -188,12 +188,13 @@ struct MacBookPlayerScreen: View {
             HStack {
                 Button("Close", systemImage: "xmark") { isOpen = false }
                     .labelStyle(.iconOnly).buttonStyle(.plain).font(.body.weight(.semibold))
-                    .frame(width: 34, height: 34).background(.white.opacity(0.15), in: .circle)
-                    .padding(.leading, 84).help("Close")
+                    .frame(width: 40, height: 40).background(.white.opacity(0.15), in: .circle)
+                    .contentShape(.circle)
+                    .padding(.leading, 28).help("Close")
                 Spacer()
                 MacAirPlayPicker().frame(width: 28, height: 28)
             }
-            .padding([.top, .trailing], 14)
+            .padding(.top, 44).padding(.trailing, 20)
             Spacer()
             HStack {
                 Spacer()
