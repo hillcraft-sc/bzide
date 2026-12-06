@@ -6,6 +6,8 @@ import SwiftUI
 struct MacNowPlaying: View {
     let model: AppModel
     let library: Library
+    /// Off while the side panel already shows the lyrics, so they aren't there twice.
+    var showsLyrics = true
     @State private var isEqualizerShown = false
     @State private var isVisualizerShown = false
     private var engine: PlaybackEngine { library.engine }
@@ -17,8 +19,11 @@ struct MacNowPlaying: View {
                     details(song)
                         .frame(width: 380)
                         .padding(32)
-                    Divider()
-                    MacLyrics(library: library, song: song)
+                        .frame(maxWidth: showsLyrics ? nil : .infinity)
+                    if showsLyrics {
+                        Divider()
+                        MacLyrics(library: library, song: song)
+                    }
                 }
             } else {
                 ContentUnavailableView("Nothing Playing", systemImage: "music.note", description: Text("Choose something to play."))
