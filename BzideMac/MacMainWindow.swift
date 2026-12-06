@@ -17,6 +17,7 @@ struct MacMainWindow: View {
     @State private var searchText = ""
     @State private var isSearchPresented = false
     @State private var isQueueShown = false
+    @State private var isAskingForStations = false
     @State private var playlists: LoadModel<[Playlist]>
 
     init(model: AppModel, library: Library) {
@@ -43,6 +44,15 @@ struct MacMainWindow: View {
         .searchable(text: $searchText, isPresented: $isSearchPresented, placement: .sidebar, prompt: "Search")
         MacPlayerBar(library: library, isQueueShown: $isQueueShown)
         }
+        .alert("Find Stations Online", isPresented: $isAskingForStations) {
+            Button("Turn On and Spin") {
+                library.settings.settings.findStationsOnline = true
+                Task { await library.spinTheDialNow() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Spin the Dial finds stations on Radio Browser (radio-browser.info). Turning on Find Stations Online sends it the genre and settings for each spin, never your listening history.")
+        }
         .task { await playlists.load() }
         .onReceive(NotificationCenter.default.publisher(for: .bzideFocusSearch)) { _ in isSearchPresented = true }
     }
@@ -55,6 +65,17 @@ struct MacMainWindow: View {
                 Label("Favorites", systemImage: "heart").tag(Place.favorites)
                 Label("Genres", systemImage: "guitars").tag(Place.genres)
                 Label("Recently Played", systemImage: "clock").tag(Place.history)
+            }
+            Section("Mixes") {
+                mixButton("Random Mix", "shuffle", isBusy: library.randomMix.isLoading) { await library.randomMix.start() }
+                mixButton("Mix My Cuts", "flame", isBusy: library.spinOff.isStarting) { await library.spinOff.startRated() }
+                mixButton("Spin the Dial", "dial.medium", isBusy: library.spinTheDial.isSpinning) {
+                    if library.settings.settings.findStationsOnline {
+                        await library.spinTheDialNow()
+                    } else {
+                        isAskingForStations = true
+                    }
+                }
             }
             Section("Discover") {
                 Label("Radio", systemImage: "dot.radiowaves.left.and.right").tag(Place.radio)
@@ -70,6 +91,21 @@ struct MacMainWindow: View {
         .listStyle(.sidebar)
     }
 
+    /// A button that starts a mix playing, rather than a place to go.
+    private func mixButton(_ title: String, _ symbol: String, isBusy: Bool, action: @escaping () async -> Void) -> some View {
+        Button {
+            Task { await action() }
+        } label: {
+            HStack {
+                Label(title, systemImage: symbol)
+                Spacer()
+                if isBusy { ProgressView().controlSize(.small) }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(isBusy)
+    }
+
     @ViewBuilder private var page: some View {
         if !searchText.isEmpty {
             MacSearchResults(library: library, query: searchText)
@@ -79,10 +115,10 @@ struct MacMainWindow: View {
             case .artists: MacArtists(library: library)
             case .favorites: MacFavorites(library: library)
             case .playlist(let id): MacPlaylistPage(library: library, playlistID: id).id(id)
-            case .genres: MacComingSoon(title: "Genres", symbol: "guitars")
-            case .history: MacComingSoon(title: "Recently Played", symbol: "clock")
-            case .radio: MacComingSoon(title: "Radio", symbol: "dot.radiowaves.left.and.right")
-            case .downloads: MacComingSoon(title: "Downloads", symbol: "arrow.down.circle")
+            case .genres: MacGenres(library: library)
+            case .history: MacRecentlyPlayed(library: library)
+            case .radio: MacRadio(library: library)
+            case .downloads: MacDownloads(library: library)
             case .wishlist: MacComingSoon(title: "Wishlist", symbol: "star.square.on.square")
             }
         }
