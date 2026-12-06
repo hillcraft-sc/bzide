@@ -76,7 +76,10 @@ struct RootView: View {
         }
         // The Now Playing widget opens Now Playing (bzide://now-playing).
         .onOpenURL { url in
-            if url == WidgetLinks.nowPlaying { isNowPlayingOpen = library.engine.queue.current != nil }
+            if url == WidgetLinks.nowPlaying {
+                let isBook = model.activePlayback?.source == .book && model.books.book != nil
+                isNowPlayingOpen = isBook || library.engine.queue.current != nil
+            }
         }
         .onAppear { HomeScreenActions.update(current: library.engine.queue.current?.song) }
         #if DEBUG

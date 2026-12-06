@@ -106,6 +106,8 @@ final class AppModel {
         }
         return manager
     }
+    /// Keeps the widgets showing what's playing, music or a book.
+    @ObservationIgnored private var widgetFeed: WidgetFeed?
     /// Bookmarks made without a connection, until the server has them.
     @ObservationIgnored lazy var bookmarkOutbox: BookmarkOutbox = {
         let outbox = BookmarkOutbox(fileURL: try? BookmarkOutbox.applicationSupportFile())
@@ -146,9 +148,22 @@ final class AppModel {
     /// connected since launch.
     func prepareBookServices() {
         if activePlayback == nil { activePlayback = ActivePlayback(music: engine, books: books) }
+        if widgetFeed == nil {
+            let feed = WidgetBridge.makeFeed(model: self)
+            widgetFeed = feed
+            feed.start()
+        }
         // Made now, so iOS reconnects books that were downloading.
         let bookDownloads = bookDownloads
         Task { await bookDownloads.resume() }
+    }
+
+    /// A cover for the widgets: a book's ("book:<item id>") or a music one.
+    func widgetCover(_ id: String, pixels: Int) async -> UIImage? {
+        if id.hasPrefix("book:"), let client = audiobooks.client {
+            return await BookCoverLoader.shared.image(for: String(id.dropFirst("book:".count)), pixels: pixels, client: client)
+        }
+        return await library?.artwork.image(for: id, pixels: pixels)
     }
 
     private func bookCover(itemID: String) async -> UIImage? {

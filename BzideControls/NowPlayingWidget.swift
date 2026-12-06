@@ -70,7 +70,7 @@ struct NowPlayingWidgetView: View {
     private func small(_ snapshot: WidgetSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .top) {
-                Cover(image: entry.artwork, isLive: snapshot.isLive)
+                Cover(image: entry.artwork, isLive: snapshot.isLive, isBook: snapshot.book != nil)
                     .frame(width: 64, height: 64)
                 Spacer(minLength: 4)
                 PlayPauseButton(isPlaying: snapshot.isPlaying)
@@ -82,23 +82,38 @@ struct NowPlayingWidgetView: View {
 
     private func medium(_ snapshot: WidgetSnapshot) -> some View {
         HStack(spacing: 12) {
-            Cover(image: entry.artwork, isLive: snapshot.isLive)
+            Cover(image: entry.artwork, isLive: snapshot.isLive, isBook: snapshot.book != nil)
                 .aspectRatio(1, contentMode: .fit)
             VStack(alignment: .leading, spacing: 4) {
                 Titles(snapshot: snapshot)
                 Spacer(minLength: 0)
                 HStack {
-                    if !snapshot.isLive {
-                        Button(intent: PreviousTrackIntent()) { Image(systemName: "backward.fill").widgetTapTarget() }
+                    if let book = snapshot.book {
+                        // A book skips by seconds (the lengths from Settings), not by song.
+                        Button(intent: SkipBackBookIntent()) {
+                            Image(systemName: skipSymbol("gobackward", book.skipBack)).widgetTapTarget()
+                                .accessibilityLabel("Skip Back \(book.skipBack) Seconds")
+                        }
                         Spacer()
-                    }
-                    PlayPauseButton(isPlaying: snapshot.isPlaying)
-                    Spacer()
-                    Button(intent: NextTrackIntent()) { Image(systemName: "forward.fill").widgetTapTarget() }
-                        .disabled(!snapshot.hasNext)
-                    if let isFavorite = snapshot.isFavorite {
+                        PlayPauseButton(isPlaying: snapshot.isPlaying)
                         Spacer()
-                        FavoriteButton(isFavorite: isFavorite)
+                        Button(intent: SkipForwardBookIntent()) {
+                            Image(systemName: skipSymbol("goforward", book.skipForward)).widgetTapTarget()
+                                .accessibilityLabel("Skip Forward \(book.skipForward) Seconds")
+                        }
+                    } else {
+                        if !snapshot.isLive {
+                            Button(intent: PreviousTrackIntent()) { Image(systemName: "backward.fill").widgetTapTarget() }
+                            Spacer()
+                        }
+                        PlayPauseButton(isPlaying: snapshot.isPlaying)
+                        Spacer()
+                        Button(intent: NextTrackIntent()) { Image(systemName: "forward.fill").widgetTapTarget() }
+                            .disabled(!snapshot.hasNext)
+                        if let isFavorite = snapshot.isFavorite {
+                            Spacer()
+                            FavoriteButton(isFavorite: isFavorite)
+                        }
                     }
                 }
                 .font(.title3)
@@ -119,6 +134,11 @@ struct NowPlayingWidgetView: View {
             Spacer(minLength: 4)
             PlayPauseButton(isPlaying: snapshot.isPlaying)
         }
+    }
+
+    /// SF Symbols has "gobackward.15" and so on for the skip lengths Settings offers.
+    private func skipSymbol(_ base: String, _ seconds: Int) -> String {
+        [10, 15, 30, 45, 60, 90].contains(seconds) ? "\(base).\(seconds)" : base
     }
 
     private var nothingPlaying: some View {
@@ -150,6 +170,7 @@ private struct Titles: View {
 private struct Cover: View {
     let image: UIImage?
     let isLive: Bool
+    var isBook = false
     @Environment(\.widgetSurface) private var surface
 
     var body: some View {
@@ -157,7 +178,7 @@ private struct Cover: View {
             if let image {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
-                Image(systemName: isLive ? "dot.radiowaves.left.and.right" : "music.note")
+                Image(systemName: isLive ? "dot.radiowaves.left.and.right" : (isBook ? "book.closed" : "music.note"))
                     .font(.title2)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

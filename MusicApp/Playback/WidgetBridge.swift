@@ -11,11 +11,15 @@ enum WidgetBridge {
     /// for WidgetKit's image limits.
     static let artworkPixels = 400
 
-    static func makeFeed(engine: PlaybackEngine, stars: StarModel, artwork: ArtworkCache) -> WidgetFeed {
+    /// One feed for the app: music while it holds the player, a book while one does.
+    static func makeFeed(model: AppModel) -> WidgetFeed {
         let feed = WidgetFeed(
-            engine: engine, stars: stars, store: .shared(),
-            artwork: { cover in
-                guard let image = await artwork.image(for: cover, pixels: artworkPixels) else { return nil }
+            music: { [weak model] in model?.library.map { ($0.engine, $0.stars) } },
+            books: model.books,
+            isBookActive: { [weak model] in model?.activePlayback?.source == .book },
+            store: .shared(),
+            artwork: { [weak model] cover in
+                guard let image = await model?.widgetCover(cover, pixels: artworkPixels) else { return nil }
                 return jpeg(image)
             },
             reload: reload

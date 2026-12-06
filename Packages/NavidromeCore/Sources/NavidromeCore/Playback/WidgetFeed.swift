@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// Keeps the widgets' snapshot (`WidgetSnapshot`) in step with the engine:
+/// Keeps the widgets' snapshot (`WidgetSnapshot`) in step with the engine (or
+/// the audiobook engine, while a book holds the player):
 /// whenever the song, its title, playing or paused, next, the favorite or the
 /// cover changes, the snapshot is rewritten and the widgets are asked to
 /// reload, at most once every `reloadGap` (a skip through several songs
@@ -15,8 +16,11 @@ public final class WidgetFeed {
 
     static let reloadGap: TimeInterval = 1
 
-    private let engine: PlaybackEngine
-    private let stars: StarModel
+    /// The music engine and stars, `nil` with no music server connected. Read
+    /// each time, so the feed follows a server being connected or signed out of.
+    private let music: @MainActor () -> (engine: PlaybackEngine, stars: StarModel)?
+    private let books: AudiobookEngine?
+    private let isBookActive: @MainActor () -> Bool
     private let store: WidgetSnapshotStore
     private let artwork: Artwork
     private let reload: @MainActor () -> Void
@@ -31,14 +35,31 @@ public final class WidgetFeed {
     private var lastReload: Date?
     private var pendingReload: Task<Void, Never>?
 
-    public init(
+    /// Music only.
+    public convenience init(
         engine: PlaybackEngine, stars: StarModel, store: WidgetSnapshotStore,
         artwork: @escaping Artwork, reload: @escaping @MainActor () -> Void,
         now: @escaping @Sendable () -> Date = { .now },
         sleep: @escaping @Sendable (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) }
     ) {
-        self.engine = engine
-        self.stars = stars
+        self.init(
+            music: { (engine, stars) }, books: nil, isBookActive: { false }, store: store, artwork: artwork,
+            reload: reload, now: now, sleep: sleep
+        )
+    }
+
+    /// With audiobooks: `isBookActive` says whether the book (if one is open)
+    /// or the music holds the player.
+    public init(
+        music: @escaping @MainActor () -> (engine: PlaybackEngine, stars: StarModel)?, books: AudiobookEngine?,
+        isBookActive: @escaping @MainActor () -> Bool, store: WidgetSnapshotStore,
+        artwork: @escaping Artwork, reload: @escaping @MainActor () -> Void,
+        now: @escaping @Sendable () -> Date = { .now },
+        sleep: @escaping @Sendable (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) }
+    ) {
+        self.music = music
+        self.books = books
+        self.isBookActive = isBookActive
         self.store = store
         self.artwork = artwork
         self.reload = reload
@@ -77,7 +98,15 @@ public final class WidgetFeed {
 
     /// What the widgets should show now, with the saved artwork if it's this cover's.
     func snapshot() -> WidgetSnapshot? {
-        guard let song = engine.queue.current?.song else { return nil }
+        if let books, isBookActive(), let book = books.book {
+            let cover = Self.coverID(of: book)
+            return WidgetSnapshot(
+                title: book.title, subtitle: book.authors.isEmpty ? nil : book.authors.joined(separator: ", "),
+                isPlaying: books.isPlaying, coverArtID: cover != nil && cover == savedCover ? cover : nil,
+                book: .init(skipBack: Int(books.skipBackInterval), skipForward: Int(books.skipForwardInterval))
+            )
+        }
+        guard let (engine, stars) = music(), let song = engine.queue.current?.song else { return nil }
         let cover = engine.currentCoverArtID
         return WidgetSnapshot(
             title: engine.currentTitle ?? song.title,
@@ -90,8 +119,19 @@ public final class WidgetFeed {
         )
     }
 
+    /// A book's cover is named "book:<item id>", as on the lock screen.
+    private static func coverID(of book: Book) -> String? {
+        book.hasCover ? "book:\(book.id)" : nil
+    }
+
+    /// The cover of whatever the snapshot is of.
+    private func currentCoverID() -> String? {
+        if let books, isBookActive(), let book = books.book { return Self.coverID(of: book) }
+        return music()?.engine.currentCoverArtID
+    }
+
     private func changed() {
-        let cover = engine.currentCoverArtID
+        let cover = currentCoverID()
         if cover != savedCover, cover != fetchingCover { fetchArtwork(cover) }
         write()
     }

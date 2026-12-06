@@ -113,8 +113,6 @@ final class Library {
     /// Follows what a station is playing, for the on-air cover everywhere
     /// (the lock screen too) and Now Playing's badge and Song Info.
     private var onAirTracker: OnAirTracker?
-    /// Shares what's playing with the Now Playing widget and the Favorite Song control.
-    private var widgetFeed: WidgetFeed?
     /// The queue on the server too, to continue on another device (Gitea #37).
     private(set) var queueSync: QueueSync?
     /// Spin the Dial, shared by the Library button and Next on a dialed station.
@@ -250,9 +248,6 @@ final class Library {
         }
         onAirTracker = tracker
         tracker.start()
-        let feed = WidgetBridge.makeFeed(engine: engine, stars: stars, artwork: artwork)
-        widgetFeed = feed
-        feed.start()
         let sync = Self.makeQueueSync(client: client, features: features, engine: engine, settings: settings)
         queueSync = sync
         sync.start()

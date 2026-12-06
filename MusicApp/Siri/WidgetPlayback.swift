@@ -5,9 +5,24 @@ import NavidromeCore
 @MainActor
 enum WidgetPlayback {
     static func perform(_ command: WidgetCommand) async {
-        guard let library = AppModel.shared.library else { return }
+        let model = AppModel.shared
+        // A book holding the player: the buttons are the book's.
+        if model.activePlayback?.source == .book, model.books.book != nil {
+            switch command {
+            case .togglePlayPause: model.books.togglePlayPause(); return
+            case .resume: model.books.play(); return
+            case .skipBack: model.books.skipBack(); return
+            case .skipForward: model.books.skipForward(); return
+            case .next: model.books.nextChapter(); return
+            case .previous: model.books.previousChapter(); return
+            // A music mix starts music, which takes the player from the book.
+            case .randomMix, .myCuts: break
+            }
+        }
+        guard let library = model.library else { return }
         let engine = library.engine
         switch command {
+        case .skipBack, .skipForward: break
         case .togglePlayPause: engine.togglePlayPause()
         case .next: engine.next()
         case .previous: engine.previous()

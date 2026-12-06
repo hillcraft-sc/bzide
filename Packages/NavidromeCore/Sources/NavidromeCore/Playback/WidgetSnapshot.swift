@@ -18,11 +18,25 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public var isFavorite: Bool?
     /// The cover the saved artwork is of, if any.
     public var coverArtID: String?
+    /// An audiobook is playing: the widget offers skip buttons (these many
+    /// seconds) in place of previous and next, and no favorite. `nil` for music.
+    public var book: BookControls?
+
+    public struct BookControls: Codable, Equatable, Sendable {
+        public var skipBack: Int
+        public var skipForward: Int
+
+        public init(skipBack: Int, skipForward: Int) {
+            self.skipBack = skipBack
+            self.skipForward = skipForward
+        }
+    }
 
     public init(
         title: String, subtitle: String? = nil, isPlaying: Bool, isLive: Bool = false, hasNext: Bool = false,
-        isFavorite: Bool? = nil, coverArtID: String? = nil
+        isFavorite: Bool? = nil, coverArtID: String? = nil, book: BookControls? = nil
     ) {
+        self.book = book
         self.title = title
         self.subtitle = subtitle
         self.isPlaying = isPlaying

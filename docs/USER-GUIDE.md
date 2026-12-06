@@ -192,6 +192,7 @@ An artist's page shows their picture, a short biography and their albums. Turn o
   - **Now Playing:** what's playing, with play/pause (and previous, next and favorite on the medium size).
   - **Shortcuts:** Continue, Random Mix, Mix My Cuts and Favorite, without opening the app.
   - Both follow your Bzide theme.
+  - **With an audiobook playing,** Now Playing shows the book (title, author and cover) with skip back and skip forward on the medium size, using the skip lengths you chose in Settings > Audiobooks > Listening, and no favorite heart. Tapping it opens the book's player. It works with only Audiobookshelf connected, too. Shortcuts and the Favorite Song control are for music.
 - **Favorite Song control:** add it to Control Center, or to the Lock Screen in place of the flashlight or camera (Lock Screen > Customize). It hearts the song playing.
 - **Quick actions:** long-press the Bzide icon for Continue, Random Mix, Mix My Cuts and Search.
 - **Siri** (with Apple Intelligence): say "Play [an artist, album or playlist] in Bzide", "Shuffle [something] in Bzide", "Add this to my [playlist] in Bzide", or "Favorite this song in Bzide". "Play music in Bzide" carries on with what you were listening to, or starts a Random Mix; "Play Random Mix in Bzide" works too. This works in CarPlay as well.
@@ -230,7 +231,7 @@ Your login is kept in the iPhone's Keychain, like your music server's. **Disconn
 - **Skip lengths and speed:** Settings > Audiobooks > **Listening** sets how far Skip Back (10 to 60 seconds) and Skip Forward (10 to 90) jump, in the player and on the lock screen, and the speed.
 - **Sleep timer:** the moon button offers 15, 30, 45 minutes, 1 hour, or **End of Chapter**.
 - Starting a book pauses your music (the queue stays), and starting music pauses the book where it was. The lock screen shows the chapter and cover, with skip back, skip forward and speed.
-- Audiobooks aren't in CarPlay, Siri or the widgets yet.
+- Audiobooks aren't in CarPlay or Siri yet (the Now Playing widget does show a book).
 
 ### Offline
 

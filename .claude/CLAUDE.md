@@ -109,4 +109,4 @@ Design goals: fast, uncluttered, large readable controls, minimal taps to play s
 
 ## Out of scope for now
 
-Android, web, App Store submission, social or discovery features, anything not in service of reliable playback of the owner's own library (which includes their Audiobookshelf audiobooks). Not yet for audiobooks: CarPlay, Siri, widgets, podcasts.
+Android, web, App Store submission, social or discovery features, anything not in service of reliable playback of the owner's own library (which includes their Audiobookshelf audiobooks). Not yet for audiobooks: CarPlay, Siri, podcasts (the Now Playing widget shows a playing book).

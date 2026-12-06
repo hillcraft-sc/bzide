@@ -120,6 +120,10 @@ struct BookOnlyRootView: View {
         }
         // Starts on the books, as that is what was connected.
         .onAppear { source = .audiobooks }
+        // The Now Playing widget opens the player (bzide://now-playing).
+        .onOpenURL { url in
+            if url == WidgetLinks.nowPlaying { isNowPlayingOpen = model.books.book != nil }
+        }
         .task { model.prepareBookServices() }
     }
 }

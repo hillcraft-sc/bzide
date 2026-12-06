@@ -153,6 +153,99 @@ struct WidgetFeedTests {
         #expect(store.read() == nil)
         #expect(store.readArtwork() == nil)
     }
+
+    // MARK: Audiobooks
+
+    private func makeBooks(skipBack: TimeInterval? = nil) -> AudiobookEngine {
+        let directory = folder()
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let engine = AudiobookEngine(
+            player: player, audioSession: FakeAudioSession(), server: FakeAudiobookServer(),
+            store: BookProgressStore(fileURL: directory.appending(path: "BookProgress.json")), nowPlaying: FakeNowPlaying(),
+            defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard, clientVersion: "1.2"
+        )
+        if let skipBack { engine.skipBackInterval = skipBack }
+        return engine
+    }
+
+    private var book: Book {
+        Book(
+            id: "b1", title: "Dune", authors: ["Frank Herbert", "A. Reader"], duration: 100,
+            tracks: [AudioTrack(index: 1, startOffset: 0, duration: 100, contentPath: "/api/items/b1/file/0")], hasCover: true
+        )
+    }
+
+    private func bookFeed(
+        music: PlaybackEngine?, books: AudiobookEngine, isBookActive: @escaping @MainActor () -> Bool, store: WidgetSnapshotStore, calls: Calls
+    ) -> WidgetFeed {
+        WidgetFeed(
+            music: { music.map { ($0, StarModel { _, _ in }) } }, books: books, isBookActive: isBookActive, store: store,
+            artwork: { cover in
+                calls.artwork.append(cover)
+                return Data("jpeg \(cover)".utf8)
+            },
+            reload: { calls.reloads += 1 },
+            now: { calls.now },
+            sleep: { seconds in await MainActor.run { calls.waits.append(seconds); calls.now = calls.now.addingTimeInterval(seconds) } }
+        )
+    }
+
+    @Test func aBookPlayingShowsItsTitleAuthorSkipsAndCover() async {
+        let directory = folder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = WidgetSnapshotStore(directory: directory)
+        let calls = Calls()
+        let books = makeBooks(skipBack: 45)
+        books.attach()
+        books.open(book)
+        books.play()
+        await books.settle()
+        player.report(.statusChanged(.playing))
+        let widgets = bookFeed(music: nil, books: books, isBookActive: { true }, store: store, calls: calls)
+        widgets.start()
+        await settle(widgets)
+        #expect(store.read() == WidgetSnapshot(
+            title: "Dune", subtitle: "Frank Herbert, A. Reader", isPlaying: true, coverArtID: "book:b1",
+            book: .init(skipBack: 45, skipForward: 30)
+        ))
+        #expect(calls.artwork == ["book:b1"])
+        #expect(store.readArtwork() == Data("jpeg book:b1".utf8))
+    }
+
+    @Test func musicStillShowsWhileTheBookIsNotTheOneHoldingThePlayer() async {
+        let directory = folder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = WidgetSnapshotStore(directory: directory)
+        let engine = makeEngine()
+        engine.play(songs: [Self.first])
+        let books = makeBooks()
+        books.open(book)
+        let widgets = bookFeed(music: engine, books: books, isBookActive: { false }, store: store, calls: Calls())
+        widgets.start()
+        #expect(store.read()?.title == "Karma Police")
+        #expect(store.read()?.book == nil)
+    }
+
+    @Test func aClosedBookLeavesNothingToShowWithoutMusic() async {
+        let directory = folder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = WidgetSnapshotStore(directory: directory)
+        let books = makeBooks()
+        let widgets = bookFeed(music: nil, books: books, isBookActive: { true }, store: store, calls: Calls())
+        widgets.start()
+        #expect(store.read() == nil)
+    }
+
+    @Test func aSnapshotWrittenBeforeBooksExistedStillReads() throws {
+        let directory = folder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let old = #"{"title":"Old","isPlaying":true,"isLive":false,"hasNext":false}"#
+        try Data(old.utf8).write(to: directory.appending(path: "NowPlaying.json"))
+        let read = WidgetSnapshotStore(directory: directory).read()
+        #expect(read?.title == "Old")
+        #expect(read?.book == nil)
+    }
 }
 
 /// The app's theme, shared with the widgets.

@@ -44,6 +44,30 @@ struct PreviousTrackIntent: AudioPlaybackIntent {
     }
 }
 
+struct SkipBackBookIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Skip Back"
+    static let description = IntentDescription("Goes back a little in the audiobook playing in Bzide.")
+    static let isDiscoverable = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        await WidgetPlayback.perform(.skipBack)
+        return .result()
+    }
+}
+
+struct SkipForwardBookIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Skip Forward"
+    static let description = IntentDescription("Goes forward a little in the audiobook playing in Bzide.")
+    static let isDiscoverable = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        await WidgetPlayback.perform(.skipForward)
+        return .result()
+    }
+}
+
 struct ContinuePlaybackIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Continue"
     static let description = IntentDescription("Plays Bzide's queue from where it left off.")
@@ -82,7 +106,7 @@ struct MixMyCutsIntent: AudioPlaybackIntent {
 
 /// What a widget button asks for.
 enum WidgetCommand {
-    case togglePlayPause, next, previous, resume, randomMix, myCuts
+    case togglePlayPause, next, previous, resume, randomMix, myCuts, skipBack, skipForward
 }
 
 /// The widgets' and controls' kinds, which the app needs to reload them.
