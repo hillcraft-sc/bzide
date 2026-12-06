@@ -240,3 +240,15 @@ extension View {
         #endif
     }
 }
+
+extension View {
+    /// On a Mac a bare button or menu gets a bordered, square look; for
+    /// controls drawn over artwork the iPhone's plain look is wanted.
+    func plainButtonsOnMac() -> some View {
+        #if os(macOS)
+        buttonStyle(.plain).menuStyle(.borderlessButton)
+        #else
+        self
+        #endif
+    }
+}

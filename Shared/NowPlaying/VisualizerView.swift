@@ -449,6 +449,7 @@ struct VisualizerView: View {
             }
         }
         .tint(ink)
+        .plainButtonsOnMac()
         // On the paper, a halo of paper around the text and buttons keeps
         // them clear of the ink running underneath.
         .shadow(color: isOnPaper ? PolygraphView.paper : .clear, radius: 3)

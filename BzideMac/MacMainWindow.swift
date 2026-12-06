@@ -1,6 +1,9 @@
 import NavidromeCore
 import SwiftUI
 
+/// What the panel on the right shows.
+enum SidePanel { case queue, lyrics }
+
 /// Where the sidebar can go.
 private enum Place: Hashable {
     case nowPlaying, albums, artists, favorites, genres, history
@@ -16,7 +19,7 @@ struct MacMainWindow: View {
     @State private var place: Place? = .albums
     @State private var searchText = ""
     @State private var isSearchPresented = false
-    @State private var isQueueShown = false
+    @State private var sidePanel: SidePanel?
     @State private var path = NavigationPath()
     @State private var isAskingForStations = false
     @State private var renaming: Playlist?
@@ -43,13 +46,18 @@ struct MacMainWindow: View {
             }
             .id(place)
             .environment(\.macNavigator, MacNavigator(album: { go(to: $0) }, artist: { go(to: ArtistRoute(id: $0)) }))
-            .inspector(isPresented: $isQueueShown) {
-                MacQueuePanel(library: library)
-                    .inspectorColumnWidth(min: 260, ideal: 300, max: 400)
+            .inspector(isPresented: Binding(get: { sidePanel != nil }, set: { if !$0 { sidePanel = nil } })) {
+                Group {
+                    switch sidePanel {
+                    case .queue, nil: MacQueuePanel(library: library)
+                    case .lyrics: MacLyricsPanel(library: library)
+                    }
+                }
+                .inspectorColumnWidth(min: 260, ideal: 320, max: 560)
             }
         }
         .searchable(text: $searchText, isPresented: $isSearchPresented, placement: .sidebar, prompt: "Search")
-        MacPlayerBar(model: model, library: library, isQueueShown: $isQueueShown, openNowPlaying: { place = .nowPlaying; searchText = "" })
+        MacPlayerBar(model: model, library: library, sidePanel: $sidePanel, openNowPlaying: { place = .nowPlaying; searchText = "" })
             .environment(\.macNavigator, MacNavigator(album: { go(to: $0) }, artist: { go(to: ArtistRoute(id: $0)) }))
         }
         .sheet(item: Binding(get: { library.addToPlaylist.pending }, set: { library.addToPlaylist.pending = $0 })) {
@@ -97,6 +105,14 @@ struct MacMainWindow: View {
             Text(editor.error ?? "")
         }
         .onReceive(NotificationCenter.default.publisher(for: .bzideFocusSearch)) { _ in isSearchPresented = true }
+        // The space bar plays and pauses wherever focus is in the window,
+        // unless a text field wants it for typing.
+        .focusable()
+        .focusEffectDisabled()
+        .onKeyPress(.space) {
+            library.engine.togglePlayPause()
+            return .handled
+        }
     }
 
     @ViewBuilder private func playlistMenu(_ playlist: Playlist) -> some View {
@@ -226,7 +242,7 @@ struct MacMainWindow: View {
 struct MacPlayerBar: View {
     let model: AppModel
     let library: Library
-    @Binding var isQueueShown: Bool
+    @Binding var sidePanel: SidePanel?
     let openNowPlaying: () -> Void
 
     private var engine: PlaybackEngine { library.engine }
@@ -360,10 +376,11 @@ struct MacPlayerBar: View {
                 .popover(isPresented: $isEqualizerShown, arrowEdge: .top) { MacEqualizerPanel(equalizer: model.equalizer) }
                 .help("More")
             }
-            Button("Lyrics", systemImage: "quote.bubble", action: openNowPlaying)
+            Button("Lyrics", systemImage: "quote.bubble") { sidePanel = sidePanel == .lyrics ? nil : .lyrics }
+                .foregroundStyle(sidePanel == .lyrics ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 .help("Lyrics")
-            Button("Up Next", systemImage: "list.bullet") { isQueueShown.toggle() }
-                .foregroundStyle(isQueueShown ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            Button("Up Next", systemImage: "list.bullet") { sidePanel = sidePanel == .queue ? nil : .queue }
+                .foregroundStyle(sidePanel == .queue ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 .help("Up Next")
             MacAirPlayPicker().frame(width: 24, height: 24).help("AirPlay")
         }
@@ -408,6 +425,19 @@ struct MacQueuePanel: View {
                 Text(entry.song.title).lineLimit(1)
                 Text(entry.song.artist ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
+        }
+    }
+}
+
+/// The lyrics of the song playing, in the panel on the right.
+struct MacLyricsPanel: View {
+    let library: Library
+
+    var body: some View {
+        if let song = library.engine.queue.current?.song {
+            MacLyrics(library: library, song: song)
+        } else {
+            ContentUnavailableView("Nothing Playing", systemImage: "quote.bubble")
         }
     }
 }

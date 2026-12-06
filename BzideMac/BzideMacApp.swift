@@ -39,7 +39,7 @@ struct MacCommands: Commands {
     var body: some Commands {
         CommandMenu("Controls") {
             Button("Play/Pause") { model.library?.engine.togglePlayPause() }
-                .keyboardShortcut(.space, modifiers: [])
+                .keyboardShortcut("p", modifiers: .command)
             Button("Next") { model.library?.engine.next() }
                 .keyboardShortcut(.rightArrow, modifiers: .command)
             Button("Previous") { model.library?.engine.previous() }
