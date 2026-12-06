@@ -35,6 +35,8 @@ It also reports what you play (scrobbling), so your server can keep play counts 
 | **Apple Maps** | Finding the city you type for Weather (Live) | Typing a place in Settings > Weather (Live) | What you typed |
 | **Gravatar** (gravatar.com) | A profile picture | Choosing Gravatar in Settings > Profile | A one-way hash of the email address (not the address itself) |
 
+Like any website or app you connect to, each of these services also sees your IP address when Bzide contacts it. That's how the internet works, and Bzide can't hide it. Bzide never sends them your server's address, your username or your password.
+
 ### Radio stations
 
 Internet radio plays straight from each station's own server, which sees your connection as any listener's would. Some stations only stream over plain http, which isn't encrypted: someone on your network could see which station you're listening to (not who you are). Station logos load from the station's own website.
