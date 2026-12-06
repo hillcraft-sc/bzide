@@ -17,6 +17,7 @@ struct MacMainWindow: View {
     @State private var searchText = ""
     @State private var isSearchPresented = false
     @State private var isQueueShown = false
+    @State private var path = NavigationPath()
     @State private var isAskingForStations = false
     @State private var renaming: Playlist?
     @State private var renameText = ""
@@ -35,18 +36,21 @@ struct MacMainWindow: View {
         NavigationSplitView {
             sidebar.navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
         } detail: {
-            NavigationStack {
+            NavigationStack(path: $path) {
                 page
                     .navigationDestination(for: String.self) { MacAlbumPage(library: library, albumID: $0) }
+                    .navigationDestination(for: ArtistRoute.self) { MacArtistPage(library: library, artistID: $0.id) }
             }
             .id(place)
+            .environment(\.macNavigator, MacNavigator(album: { go(to: $0) }, artist: { go(to: ArtistRoute(id: $0)) }))
             .inspector(isPresented: $isQueueShown) {
                 MacQueuePanel(library: library)
                     .inspectorColumnWidth(min: 260, ideal: 300, max: 400)
             }
         }
         .searchable(text: $searchText, isPresented: $isSearchPresented, placement: .sidebar, prompt: "Search")
-        MacPlayerBar(library: library, isQueueShown: $isQueueShown) { place = .nowPlaying; searchText = "" }
+        MacPlayerBar(model: model, library: library, isQueueShown: $isQueueShown, openNowPlaying: { place = .nowPlaying; searchText = "" })
+            .environment(\.macNavigator, MacNavigator(album: { go(to: $0) }, artist: { go(to: ArtistRoute(id: $0)) }))
         }
         .sheet(item: Binding(get: { library.addToPlaylist.pending }, set: { library.addToPlaylist.pending = $0 })) {
             MacAddToPlaylistSheet(library: library, pending: $0)
@@ -170,6 +174,17 @@ struct MacMainWindow: View {
         .listStyle(.sidebar)
     }
 
+    /// Opens an album or artist page, on top of the album grid or the artists list.
+    private func go<Route: Hashable>(to route: Route) {
+        searchText = ""
+        place = route is ArtistRoute ? .artists : .albums
+        Task {
+            // The stack is rebuilt for the new place first.
+            try? await Task.sleep(for: .milliseconds(80))
+            path = NavigationPath([route])
+        }
+    }
+
     /// A button that starts a mix playing, rather than a place to go.
     private func mixButton(_ title: String, _ symbol: String, isBusy: Bool, action: @escaping () async -> Void) -> some View {
         Button {
@@ -205,88 +220,156 @@ struct MacMainWindow: View {
     }
 }
 
-/// The bar along the bottom of the window: what's playing on the left, the
-/// transport and a position slider in the middle, the queue button on the right.
+/// The bar along the bottom of the window, laid out as in Music: shuffle,
+/// transport and repeat on the left; what's playing, favorite and progress in
+/// the middle; the song's menu, lyrics, queue and AirPlay on the right.
 struct MacPlayerBar: View {
+    let model: AppModel
     let library: Library
     @Binding var isQueueShown: Bool
     let openNowPlaying: () -> Void
 
     private var engine: PlaybackEngine { library.engine }
     @State private var scrubPosition: Double?
+    @State private var isEqualizerShown = false
+    @State private var isVisualizerShown = false
+    @Environment(\.macNavigator) private var navigator
 
     var body: some View {
-        HStack(spacing: 20) {
-            Button(action: openNowPlaying) {
-                HStack(spacing: 12) {
-                    MacCover(library: library, coverArtID: engine.currentCoverArtID, corner: 5)
-                        .frame(width: 52, height: 52)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(engine.currentTitle ?? "Not Playing").font(.headline).lineLimit(1)
-                        if let artist = engine.queue.current?.song.artist {
-                            Text(artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .frame(width: 280, alignment: .leading)
-            .disabled(engine.queue.isEmpty)
-
-            VStack(spacing: 4) {
-                HStack(spacing: 22) {
-                    Button("Previous", systemImage: "backward.fill") { engine.previous() }
-                    Button(engine.status.isActive ? "Pause" : "Play", systemImage: engine.status.isActive ? "pause.circle.fill" : "play.circle.fill") {
-                        engine.togglePlayPause()
-                    }
-                    .font(.system(size: 30))
-                    Button("Next", systemImage: "forward.fill") { engine.next() }
-                        .disabled(!engine.canGoNext)
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.plain)
-                .font(.title3)
-                .disabled(engine.queue.isEmpty)
-                slider
-            }
-            .frame(maxWidth: .infinity)
-
-            HStack {
-                Spacer()
-                Button("Up Next", systemImage: "list.bullet") { isQueueShown.toggle() }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.plain)
-                    .font(.title3)
-                    .foregroundStyle(isQueueShown ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-            }
-            .frame(width: 280)
+        HStack(spacing: 16) {
+            transport.frame(width: 230)
+            nowPlaying.frame(maxWidth: .infinity)
+            tools.frame(width: 230, alignment: .trailing)
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
+        .sheet(isPresented: $isVisualizerShown) {
+            VisualizerView(model: model, engine: engine).frame(minWidth: 800, minHeight: 560)
+        }
+    }
+
+    // MARK: Left
+
+    private var transport: some View {
+        HStack(spacing: 18) {
+            Button("Shuffle", systemImage: "shuffle") { engine.toggleShuffle() }
+                .foregroundStyle(engine.isShuffled ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+            Button("Previous", systemImage: "backward.fill") { engine.previous() }
+            Button(engine.status.isActive ? "Pause" : "Play", systemImage: engine.status.isActive ? "pause.fill" : "play.fill") {
+                engine.togglePlayPause()
+            }
+            .font(.title)
+            Button("Next", systemImage: "forward.fill") { engine.next() }
+                .disabled(!engine.canGoNext)
+            Button("Repeat", systemImage: engine.repeatMode == .one ? "repeat.1" : "repeat") { engine.cycleRepeatMode() }
+                .foregroundStyle(engine.repeatMode == .off ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
+        .font(.title3)
+        .disabled(engine.queue.isEmpty)
+    }
+
+    // MARK: Middle
+
+    private var nowPlaying: some View {
+        HStack(spacing: 10) {
+            Button(action: openNowPlaying) {
+                MacCover(library: library, coverArtID: engine.currentCoverArtID, corner: 4)
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .disabled(engine.queue.isEmpty)
+            VStack(spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(engine.currentTitle ?? "Not Playing").font(.callout.weight(.medium)).lineLimit(1)
+                    if let song = engine.queue.current?.song, !song.isLive { favoriteStar(song) }
+                }
+                if let song = engine.queue.current?.song {
+                    Text([song.artist, song.album].compactMap { $0 }.joined(separator: " — "))
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                slider
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .frame(maxWidth: 620)
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 8))
+    }
+
+    private func favoriteStar(_ song: Song) -> some View {
+        let isFavorite = library.stars.isStarred(.song(id: song.id), fromServer: song.isStarred)
+        return Button(isFavorite ? "Unfavorite" : "Favorite", systemImage: isFavorite ? "star.fill" : "star") {
+            Task { await library.stars.toggle(.song(id: song.id), fromServer: song.isStarred) }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
+        .font(.caption)
+        .foregroundStyle(isFavorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.secondary))
+        .help(isFavorite ? "Remove from Favorites" : "Add to Favorites")
     }
 
     @ViewBuilder private var slider: some View {
         if let duration = engine.duration, duration > 0, !engine.isLive {
-            HStack(spacing: 8) {
-                Text(time(scrubPosition ?? engine.position)).monospacedDigit().font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                Text(time(scrubPosition ?? engine.position)).monospacedDigit().font(.caption2).foregroundStyle(.secondary)
                 Slider(value: Binding(get: { scrubPosition ?? min(engine.position, duration) }, set: { scrubPosition = $0 }), in: 0...duration) { editing in
                     if !editing, let target = scrubPosition {
                         engine.seek(to: target)
                         scrubPosition = nil
                     }
                 }
-                .controlSize(.small)
+                .controlSize(.mini)
                 .accessibilityLabel("Position")
-                Text(time(duration)).monospacedDigit().font(.caption).foregroundStyle(.secondary)
+                Text("-" + time(max(duration - (scrubPosition ?? engine.position), 0))).monospacedDigit().font(.caption2).foregroundStyle(.secondary)
             }
-            .frame(maxWidth: 560)
         } else {
-            Color.clear.frame(height: 14)
+            Color.clear.frame(height: 10)
         }
+    }
+
+    // MARK: Right
+
+    private var tools: some View {
+        HStack(spacing: 16) {
+            if let song = engine.queue.current?.song {
+                Menu("More", systemImage: "ellipsis") {
+                    MacSongMenu(library: library, songs: [song])
+                    Divider()
+                    Menu("Sleep Timer", systemImage: "moon.zzz") {
+                        if library.sleepTimer.mode != nil {
+                            Button("Turn Off Timer") { library.sleepTimer.cancel() }
+                            Divider()
+                        }
+                        ForEach(SleepTimer.minuteChoices, id: \.self) { minutes in
+                            Button(minutes == 60 ? "1 Hour" : "\(minutes) Minutes") { library.sleepTimer.start(minutes: minutes) }
+                        }
+                        if !song.isLive { Button("End of Song") { library.sleepTimer.startEndOfSong() } }
+                    }
+                    if !song.isLive {
+                        Button("Equalizer…", systemImage: "slider.vertical.3") { isEqualizerShown = true }
+                    }
+                    Button("Visualizer", systemImage: "waveform") { isVisualizerShown = true }
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .popover(isPresented: $isEqualizerShown, arrowEdge: .top) { MacEqualizerPanel(equalizer: model.equalizer) }
+                .help("More")
+            }
+            Button("Lyrics", systemImage: "quote.bubble", action: openNowPlaying)
+                .help("Lyrics")
+            Button("Up Next", systemImage: "list.bullet") { isQueueShown.toggle() }
+                .foregroundStyle(isQueueShown ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                .help("Up Next")
+            MacAirPlayPicker().frame(width: 24, height: 24).help("AirPlay")
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
+        .font(.title3)
     }
 
     private func time(_ seconds: TimeInterval) -> String {

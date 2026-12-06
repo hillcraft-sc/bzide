@@ -44,7 +44,6 @@ struct MacArtists: View {
             }
         }
         .navigationTitle("Artists")
-        .navigationDestination(for: ArtistRoute.self) { MacArtistPage(library: library, artistID: $0.id) }
         .task { await model.load() }
     }
 }

@@ -1,11 +1,23 @@
 import NavidromeCore
 import SwiftUI
 
+/// Jumps to an album or artist page from anywhere in the window.
+struct MacNavigator {
+    var album: (String) -> Void
+    var artist: (String) -> Void
+}
+
+extension EnvironmentValues {
+    @Entry var macNavigator: MacNavigator?
+}
+
 /// The right-click menu for songs: play, queue, favorite, rate, playlists,
 /// download and info. Used by every table and list of songs.
 struct MacSongMenu: View {
     let library: Library
     let songs: [Song]
+
+    @Environment(\.macNavigator) private var navigator
 
     private var single: Song? { songs.count == 1 ? songs.first : nil }
 
@@ -23,6 +35,15 @@ struct MacSongMenu: View {
         download
         if let song = single {
             Button("Song Info", systemImage: "info.circle") { library.info.open(.song(song)) }
+            if let navigator {
+                Divider()
+                if let albumID = song.albumID {
+                    Button("Go to Album", systemImage: "square.stack") { navigator.album(albumID) }
+                }
+                if let artistID = song.artistID {
+                    Button("Go to Artist", systemImage: "music.mic") { navigator.artist(artistID) }
+                }
+            }
         }
     }
 
