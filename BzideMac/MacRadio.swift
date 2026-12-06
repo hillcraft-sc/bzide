@@ -66,10 +66,6 @@ struct MacRadio: View {
         .navigationTitle("Radio")
         .toolbar {
             ToolbarItem {
-                Button("Find Stations", systemImage: "magnifyingglass") { isFinding = true }
-                    .help("Search Radio Browser for stations to play and add")
-            }
-            ToolbarItem {
                 Button("Add Station", systemImage: "plus") { editing = .new }
                     .help("Add a station by its address")
             }
