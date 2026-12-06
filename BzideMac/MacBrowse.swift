@@ -1,11 +1,13 @@
 import NavidromeCore
 import SwiftUI
 
-/// Artists: the list on the left, the chosen artist's albums on the right.
+/// A pushed artist page.
+struct ArtistRoute: Hashable { let id: String }
+
+/// Artists in one list, filling the window; choosing one opens its page.
 struct MacArtists: View {
     let library: Library
     @State private var model: LoadModel<[ArtistSection]>
-    @State private var selection: String?
 
     init(library: Library) {
         self.library = library
@@ -13,34 +15,36 @@ struct MacArtists: View {
     }
 
     var body: some View {
-        HSplitView {
-            List(selection: $selection) {
-                ForEach(model.value ?? [], id: \.name) { section in
-                    Section(section.name) {
-                        ForEach(section.artists) { artist in
-                            Label {
-                                Text(artist.name)
-                            } icon: {
-                                MacCover(library: library, coverArtID: artist.coverArtID, corner: 14, placeholder: "person.fill")
-                                    .frame(width: 28, height: 28)
+        Group {
+            if let sections = model.value {
+                List {
+                    ForEach(sections, id: \.name) { section in
+                        Section(section.name) {
+                            ForEach(section.artists) { artist in
+                                NavigationLink(value: ArtistRoute(id: artist.id)) {
+                                    HStack(spacing: 12) {
+                                        MacCover(library: library, coverArtID: artist.coverArtID, corner: 18, placeholder: "person.fill")
+                                            .frame(width: 36, height: 36)
+                                        Text(artist.name)
+                                        Spacer()
+                                        if let count = artist.albumCount {
+                                            Text("\(count) albums").foregroundStyle(.secondary)
+                                        }
+                                    }
+                                }
                             }
-                            .tag(artist.id)
                         }
                     }
                 }
+                .listStyle(.inset)
+            } else if case .failed(let message) = model.state {
+                ContentUnavailableView("Couldn't Load Artists", systemImage: "exclamationmark.triangle", description: Text(message))
+            } else {
+                ProgressView()
             }
-            .listStyle(.inset)
-            .frame(minWidth: 220, idealWidth: 260, maxWidth: 340)
-            Group {
-                if let selection {
-                    MacArtistPage(library: library, artistID: selection).id(selection)
-                } else {
-                    ContentUnavailableView("Select an Artist", systemImage: "music.microphone")
-                }
-            }
-            .frame(minWidth: 420, maxWidth: .infinity)
         }
         .navigationTitle("Artists")
+        .navigationDestination(for: ArtistRoute.self) { MacArtistPage(library: library, artistID: $0.id) }
         .task { await model.load() }
     }
 }
@@ -65,41 +69,6 @@ struct MacArtistPage: View {
                 ProgressView().padding(80)
             }
         }
-        .task { await model.load() }
-    }
-}
-
-/// Playlists on the left, the chosen playlist's songs on the right.
-struct MacPlaylists: View {
-    let library: Library
-    let initialSelection: String?
-    @State private var model: LoadModel<[Playlist]>
-    @State private var selection: String?
-
-    init(library: Library, selection: String? = nil) {
-        self.library = library
-        initialSelection = selection
-        _selection = State(initialValue: selection)
-        _model = State(initialValue: library.playlistsModel())
-    }
-
-    var body: some View {
-        HSplitView {
-            List(model.value ?? [], selection: $selection) { playlist in
-                Label(playlist.name, systemImage: "music.note.list").tag(playlist.id)
-            }
-            .listStyle(.inset)
-            .frame(minWidth: 220, idealWidth: 260, maxWidth: 340)
-            Group {
-                if let selection {
-                    MacPlaylistPage(library: library, playlistID: selection).id(selection)
-                } else {
-                    ContentUnavailableView("Select a Playlist", systemImage: "music.note.list")
-                }
-            }
-            .frame(minWidth: 420, maxWidth: .infinity)
-        }
-        .navigationTitle("Playlists")
         .task { await model.load() }
     }
 }

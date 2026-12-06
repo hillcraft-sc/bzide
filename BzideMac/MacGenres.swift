@@ -1,11 +1,13 @@
 import NavidromeCore
 import SwiftUI
 
-/// Genres: the list on the left, the chosen genre's albums on the right.
+/// A pushed genre page.
+struct GenreRoute: Hashable { let name: String }
+
+/// Genres in one list, filling the window; choosing one opens its albums.
 struct MacGenres: View {
     let library: Library
     @State private var model: LoadModel<[Genre]>
-    @State private var selection: String?
 
     init(library: Library) {
         self.library = library
@@ -13,27 +15,28 @@ struct MacGenres: View {
     }
 
     var body: some View {
-        HSplitView {
-            List(model.value ?? [], selection: $selection) { genre in
-                HStack {
-                    Text(genre.name)
-                    Spacer()
-                    if let count = genre.albumCount { Text("\(count)").foregroundStyle(.secondary).monospacedDigit() }
+        Group {
+            if let genres = model.value {
+                List(genres) { genre in
+                    NavigationLink(value: GenreRoute(name: genre.name)) {
+                        HStack {
+                            Text(genre.name)
+                            Spacer()
+                            if let count = genre.albumCount {
+                                Text("\(count) albums").foregroundStyle(.secondary)
+                            }
+                        }
+                    }
                 }
-                .tag(genre.id)
+                .listStyle(.inset)
+            } else if case .failed(let message) = model.state {
+                ContentUnavailableView("Couldn't Load Genres", systemImage: "exclamationmark.triangle", description: Text(message))
+            } else {
+                ProgressView()
             }
-            .listStyle(.inset)
-            .frame(minWidth: 220, idealWidth: 260, maxWidth: 340)
-            Group {
-                if let selection {
-                    MacGenreAlbums(library: library, genre: selection).id(selection)
-                } else {
-                    ContentUnavailableView("Select a Genre", systemImage: "guitars")
-                }
-            }
-            .frame(minWidth: 420, maxWidth: .infinity)
         }
         .navigationTitle("Genres")
+        .navigationDestination(for: GenreRoute.self) { MacGenreAlbums(library: library, genre: $0.name) }
         .task { await model.load() }
     }
 }
