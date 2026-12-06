@@ -45,6 +45,21 @@ struct AudiobookshelfClientTests {
         #expect(local.openIDButtonText == nil)
     }
 
+    @Test func theSignInMethodsFollowWhatTheServerSays() async throws {
+        func info(_ json: String) async throws -> AudiobookshelfServerInfo {
+            try await AudiobookshelfClient.serverInfo(at: base, transport: FakeTransport(.json(json)))
+        }
+        let both = try await info(#"{"serverVersion":"2.38.0","isInit":true,"authMethods":["local","openid"]}"#)
+        #expect(both.allowsPassword && both.offersSSO)
+        let passwordOnly = try await info(#"{"serverVersion":"2.38.0","isInit":true,"authMethods":["local"]}"#)
+        #expect(passwordOnly.allowsPassword && !passwordOnly.offersSSO)
+        let ssoOnly = try await info(#"{"serverVersion":"2.38.0","isInit":true,"authMethods":["openid"]}"#)
+        #expect(!ssoOnly.allowsPassword && ssoOnly.offersSSO)
+        // Older servers don't say; they only had passwords.
+        let older = try await info(#"{"serverVersion":"2.7.0","isInit":true}"#)
+        #expect(older.allowsPassword && !older.offersSSO)
+    }
+
     @Test func loginReadsTheTokensAndAsksForThem() async throws {
         let transport = FakeTransport(.json(try Fixture.json("abs-login")))
         let login = try await AudiobookshelfClient.login(baseURL: base, username: "tester", password: "secret", transport: transport)

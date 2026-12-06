@@ -71,6 +71,11 @@ public struct AudiobookshelfServerInfo: Sendable, Equatable {
     public var openIDButtonText: String?
 
     public var offersSSO: Bool { authMethods.contains("openid") }
+    /// Whether a username and password work. A server with password sign-in
+    /// turned off answers a password attempt with an error, so the app only
+    /// offers one when this is true. Older servers don't list methods at all,
+    /// and are taken to allow passwords (see `serverInfo`).
+    public var allowsPassword: Bool { authMethods.contains("local") }
 }
 
 /// The result of a password login.

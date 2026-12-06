@@ -93,7 +93,7 @@ struct AudiobooksSettingsView: View {
     @ViewBuilder private func signInSection(_ info: AudiobookshelfServerInfo) -> some View {
         // A server with password login turned off (SSO only) answers a password
         // attempt with an error, so a password is only offered when it's allowed.
-        let allowsPassword = info.authMethods.contains("local")
+        let allowsPassword = info.allowsPassword
         let effective = allowsPassword ? method : .apiKey
         if info.offersSSO {
             // The server's own wording, and no provider's name: Audiobookshelf
