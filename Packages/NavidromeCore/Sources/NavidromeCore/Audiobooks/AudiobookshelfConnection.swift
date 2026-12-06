@@ -72,7 +72,7 @@ public final class AudiobookshelfConnection {
 
     /// Finishes a single sign-on with the address the sign-in sheet returned.
     public func completeSSO(_ session: AudiobookshelfSSOSession, callbackURL: URL) async throws {
-        let login = try await AudiobookshelfSSO.finish(session, callbackURL: callbackURL, transport: transport)
+        let login = try await AudiobookshelfSSO.finish(session, callbackURL: callbackURL, transport: redirectlessTransport)
         let saved = AudiobookshelfCredentials(
             baseURL: session.serverURL, username: login.username, tokens: login.tokens, libraryID: login.defaultLibraryID
         )

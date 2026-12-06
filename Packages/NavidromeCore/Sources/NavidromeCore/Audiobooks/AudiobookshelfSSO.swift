@@ -66,6 +66,9 @@ public enum AudiobookshelfSSO {
     }
 
     /// Finishes a sign-in with the address the provider sent the user back to.
+    /// `transport` must not follow redirects: some servers answer a refusal
+    /// with a redirect to their web login page (`/login?error=...`) instead of
+    /// an error status, which would otherwise come back as an unreadable page.
     public static func finish(
         _ session: AudiobookshelfSSOSession, callbackURL: URL, transport: any HTTPTransport
     ) async throws -> AudiobookshelfLogin {
@@ -90,12 +93,29 @@ public enum AudiobookshelfSSO {
         switch response.statusCode {
         case 200..<300:
             return try AudiobookshelfClient.loginResult(from: body)
+        case 301, 302, 303, 307, 308:
+            throw refusal(response.value(forHTTPHeaderField: "Location"))
         case 400:
             throw AudiobookshelfError.ssoFailed("The sign-in took too long or was already used. Try again.")
         case 401:
-            throw AudiobookshelfError.ssoFailed("Your identity provider signed you in, but Audiobookshelf has no matching user for you. Ask the server's admin.")
+            throw noMatchingUser
         default:
             throw AudiobookshelfError.httpStatus(response.statusCode)
+        }
+    }
+
+    private static let noMatchingUser = AudiobookshelfError.ssoFailed(
+        "Your identity provider signed you in, but Audiobookshelf has no matching user for you. Ask the server's admin."
+    )
+
+    /// What a redirect to the server's login page says went wrong (its `error`).
+    private static func refusal(_ location: String?) -> AudiobookshelfError {
+        let message = location.flatMap { URLComponents(string: $0)?.queryItems?.first { $0.name == "error" }?.value }
+        switch message {
+        case "Unauthorized": return noMatchingUser
+        case "No callback or already expired": return .ssoFailed("The sign-in took too long or was already used. Try again.")
+        case let message?: return .ssoFailed("Audiobookshelf refused the sign-in: \(message).")
+        case nil: return .ssoFailed("Audiobookshelf didn't finish the sign-in. Try again.")
         }
     }
 

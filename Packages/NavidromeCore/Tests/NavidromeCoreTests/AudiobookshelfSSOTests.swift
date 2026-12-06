@@ -114,11 +114,42 @@ struct AudiobookshelfSSOTests {
         }
     }
 
+    /// Audiobookshelf answers some refusals with a redirect to its web login page.
+    private func refusedWithRedirect(to location: String) async throws -> String {
+        let session = try await AudiobookshelfSSO.begin(baseURL: base, transport: FakeTransport(startReply()), pkce: pkce, state: "state-1")
+        let callback = try #require(URL(string: "bzide://oauth?code=c&state=state-1"))
+        do {
+            _ = try await AudiobookshelfSSO.finish(
+                session, callbackURL: callback, transport: FakeTransport(.json("", status: 302, headers: ["Location": location]))
+            )
+            Issue.record("Should have failed")
+        } catch let error as AudiobookshelfError {
+            if case .ssoFailed(let message) = error { return message }
+            Issue.record("Got \(error)")
+        }
+        return ""
+    }
+
+    @Test func aRedirectedUnauthorizedMeansNoMatchingUser() async throws {
+        let message = try await refusedWithRedirect(to: "/login?error=Unauthorized&autoLaunch=0")
+        #expect(message.contains("no matching user"))
+    }
+
+    @Test func aRedirectedExpiredSignInIsToldToTryAgain() async throws {
+        let message = try await refusedWithRedirect(to: "/login?error=No%20callback%20or%20already%20expired&autoLaunch=0")
+        #expect(message.contains("took too long"))
+    }
+
+    @Test func anyOtherRedirectedRefusalShowsWhatTheServerSaid() async throws {
+        let message = try await refusedWithRedirect(to: "/login?error=Something%20odd")
+        #expect(message.contains("Something odd"))
+    }
+
     @MainActor @Test func theConnectionSavesTheTokensAfterASSOSignIn() async throws {
         let store = InMemoryAudiobookshelfCredentialStore()
         let connection = AudiobookshelfConnection(
-            store: store, transport: FakeTransport(.json(try Fixture.json("abs-login"))),
-            redirectlessTransport: FakeTransport(startReply()), defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard
+            store: store, transport: FakeTransport(),
+            redirectlessTransport: FakeTransport(startReply(), .json(try Fixture.json("abs-login"))), defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard
         )
         let session = try await connection.beginSSO(address: "https://books.example.test/")
         let callback = try #require(URL(string: "bzide://oauth?code=c&state=\(session.state)"))
