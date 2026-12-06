@@ -1,3 +1,4 @@
+import AppKit
 import NavidromeCore
 import SwiftUI
 
@@ -133,7 +134,9 @@ struct MacMainWindow: View {
         .focusable()
         .focusEffectDisabled()
         .onKeyPress(.space) {
-            library.engine.togglePlayPause()
+            // A text field being edited (search, rename) keeps its spaces.
+            if NSApp.keyWindow?.firstResponder is NSText { return .ignored }
+            if isBookActive { model.books.togglePlayPause() } else { library.engine.togglePlayPause() }
             return .handled
         }
     }
