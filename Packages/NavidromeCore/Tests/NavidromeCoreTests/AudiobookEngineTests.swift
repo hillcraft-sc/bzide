@@ -99,6 +99,22 @@ struct AudiobookEngineTests {
         #expect(player.setItemsCalls.last?.startPosition == 50)
     }
 
+    @Test func aDownloadedFilePlaysFromTheDeviceWithoutALogin() async {
+        let local = URL(filePath: "/var/mobile/BookDownloads/Files/book-1-2.m4b")
+        engine.localFile = { _, track in track.index == 2 ? local : nil }
+        engine.open(threeFileBook())
+        await startPlaying()
+        // Track 1 isn't saved (it streams); track 2 is.
+        let items = player.setItemsCalls.last?.items ?? []
+        #expect(items.first?.url.path == "/api/items/book-1/file/0")
+        #expect(items.first?.headers.isEmpty == false)
+        engine.seek(to: 150)
+        await engine.settle()
+        let second = player.setItemsCalls.last?.items.first
+        #expect(second?.url == local)
+        #expect(second?.headers.isEmpty == true)
+    }
+
     // MARK: Sleep timer
 
     @Test func theSleepTimerCanStopAtTheEndOfAChapter() async {

@@ -11,12 +11,17 @@ import Synchronization
 public final class BackgroundDownloadTransport: NSObject, DownloadTransport {
     public var onEvent: (@MainActor (DownloadEvent) -> Void)?
 
-    public static let sessionIdentifier = "MusicApp.downloads"
+    public nonisolated static let sessionIdentifier = "MusicApp.downloads"
+    /// Audiobook downloads run in a session of their own, so each manager gets its own events.
+    public nonisolated static let bookSessionIdentifier = "MusicApp.bookDownloads"
+    /// Every session this app makes; iOS names one when it wakes the app.
+    public nonisolated static let allSessionIdentifiers = [sessionIdentifier, bookSessionIdentifier]
+    private let identifier: String
 
     /// iOS hands the app a completion handler when it wakes it for finished
     /// background downloads, before the transport may exist. It's parked here
     /// and called once the session has delivered everything.
-    private nonisolated static let pendingEventsCompletion = Mutex<(@Sendable () -> Void)?>(nil)
+    private nonisolated static let pendingEventsCompletion = Mutex<[String: @Sendable () -> Void]>([:])
 
     /// Where finished files go before the manager takes them; iOS deletes its
     /// own temporary file as soon as the delegate call returns.
@@ -24,7 +29,7 @@ public final class BackgroundDownloadTransport: NSObject, DownloadTransport {
     /// Made on first use, which `init` does at once: the session's delegate
     /// is `self`, which can't be used before `super.init()`.
     private lazy var session: URLSession = {
-        let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
+        let configuration = URLSessionConfiguration.background(withIdentifier: identifier)
         // Download URLs carry the login token: nothing kept beyond the files.
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
@@ -34,20 +39,28 @@ public final class BackgroundDownloadTransport: NSObject, DownloadTransport {
     }()
     private var tasks: [String: URLSessionDownloadTask] = [:]
 
-    public init(stagingDirectory: URL) {
+    public init(stagingDirectory: URL, identifier: String = BackgroundDownloadTransport.sessionIdentifier) {
         self.stagingDirectory = stagingDirectory
+        self.identifier = identifier
         super.init()
         // Now, so iOS reconnects running downloads at launch.
         _ = session
     }
 
     /// Call from `application(_:handleEventsForBackgroundURLSession:completionHandler:)`.
-    public nonisolated static func handleBackgroundEvents(completion: @escaping @Sendable () -> Void) {
-        pendingEventsCompletion.withLock { $0 = completion }
+    public nonisolated static func handleBackgroundEvents(
+        identifier: String = sessionIdentifier, completion: @escaping @Sendable () -> Void
+    ) {
+        pendingEventsCompletion.withLock { $0[identifier] = completion }
     }
 
     public func start(songID: String, from url: URL, allowsCellular: Bool) {
+        start(songID: songID, from: url, headers: [:], allowsCellular: allowsCellular)
+    }
+
+    public func start(songID: String, from url: URL, headers: [String: String], allowsCellular: Bool) {
         var request = URLRequest(url: url)
+        for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
         request.allowsCellularAccess = allowsCellular
         let task = session.downloadTask(with: request)
         task.taskDescription = songID
@@ -130,10 +143,8 @@ extension BackgroundDownloadTransport: URLSessionDownloadDelegate {
     }
 
     public nonisolated func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
-        let completion = Self.pendingEventsCompletion.withLock { pending in
-            defer { pending = nil }
-            return pending
-        }
+        let identifier = identifier
+        let completion = Self.pendingEventsCompletion.withLock { $0.removeValue(forKey: identifier) }
         // iOS expects this on the main thread.
         Task { @MainActor in completion?() }
     }

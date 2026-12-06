@@ -40,7 +40,10 @@ struct AudiobookServerProxyTests {
         #expect(connection.server.streamURL(for: track) == nil)
         try await connection.signIn(address: "https://books.example.test", username: "tester", password: "secret")
         #expect(connection.server.streamURL(for: track)?.host() == "books.example.test")
+        var disconnected = false
+        connection.onDisconnect = { disconnected = true }
         connection.disconnect()
+        #expect(disconnected)
         #expect(connection.server.streamURL(for: track) == nil)
     }
 
@@ -52,6 +55,17 @@ struct AudiobookServerProxyTests {
         #expect(model.book?.title == "Single File Book")
         await model.load()
         #expect(model.book?.chapters.count == 3)
+    }
+
+    @Test func aBookThatCantBeLoadedShowsTheSavedCopy() async {
+        let saved = Book(id: "x", title: "Saved")
+        let model = AudiobookDetailModel(
+            client: AudiobookshelfClient(baseURL: base, auth: .apiKey("k"), deviceID: "d", transport: FakeTransport(.failure(.notConnectedToInternet))),
+            itemID: "x", offlineCopy: { saved }
+        )
+        await model.load()
+        #expect(model.book?.title == "Saved")
+        #expect(model.isOffline)
     }
 
     @Test func aBookThatCantBeLoadedIsAnError() async {

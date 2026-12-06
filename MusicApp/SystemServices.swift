@@ -17,6 +17,8 @@ final class SystemServices {
     let equalizer: EqualizerModel
     let downloadsDirectory: URL
     let downloadTransport: BackgroundDownloadTransport
+    /// Audiobook downloads, in a background session of their own.
+    let bookDownloadTransport: BackgroundDownloadTransport
 
     private static let logger = Logger(subsystem: "MusicApp", category: "SystemServices")
 
@@ -25,6 +27,10 @@ final class SystemServices {
         equalizer = EqualizerModel(control: player.equalizer)
         downloadsDirectory = Self.makeDownloadsDirectory()
         downloadTransport = BackgroundDownloadTransport(stagingDirectory: downloadsDirectory.appending(path: "Incoming"))
+        bookDownloadTransport = BackgroundDownloadTransport(
+            stagingDirectory: downloadsDirectory.appending(path: "IncomingBooks"),
+            identifier: BackgroundDownloadTransport.bookSessionIdentifier
+        )
     }
 
     private static func makeDownloadsDirectory() -> URL {

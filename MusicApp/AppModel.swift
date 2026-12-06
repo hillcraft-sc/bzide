@@ -65,6 +65,29 @@ final class AppModel {
             store: BookProgressStore(fileURL: file), nowPlaying: system.nowPlaying, clientVersion: version
         )
     }()
+    /// Books saved on the device. Made with the engine, which plays from them.
+    @ObservationIgnored lazy var bookDownloads: BookDownloadManager = makeBookDownloads()
+    private func makeBookDownloads() -> BookDownloadManager {
+        let directory = (try? BookDownloadManager.applicationSupportDirectory()) ?? URL.temporaryDirectory.appending(path: "BookDownloads")
+        let manager = BookDownloadManager(
+            directory: directory, transport: system.bookDownloadTransport,
+            downloadURL: { [weak self] itemID, track in
+                guard let client = self?.audiobooks.client, let file = track.contentPath.split(separator: "/").last else { return nil }
+                return client.downloadURL(itemID: itemID, fileID: String(file))
+            },
+            // The login that doesn't expire, as downloads can outlast the short one.
+            authorization: { [weak self] in await self?.audiobooks.client?.streamAuthorizationHeader() ?? "" },
+            allowsCellular: { [settings = system.settings] in settings.settings.downloadOverCellular }
+        )
+        books.localFile = { [weak manager] itemID, track in manager?.localFile(itemID: itemID, track: track) }
+        audiobooks.onDisconnect = { [weak self] in
+            // Nothing could be played or synced without the login.
+            self?.books.stop()
+            self?.bookSleepTimer.cancel()
+            manager.removeAll()
+        }
+        return manager
+    }
     /// Stops a book at the end of the chapter, or after a while.
     @ObservationIgnored lazy var bookSleepTimer = SleepTimer(target: BookSleepTarget(engine: books))
     /// Hands the player between music and a book. Exists while signed in.
@@ -198,6 +221,9 @@ final class AppModel {
         engine.playsWhenDeviceConnects = { [settings = system.settings] in settings.settings.playWhenCarPlayConnects }
         self.engine = engine
         activePlayback = ActivePlayback(music: engine, books: books)
+        // Made now, so iOS reconnects books that were downloading.
+        let bookDownloads = bookDownloads
+        Task { await bookDownloads.resume() }
         library = Library(
             client: client, username: credentials.username, engine: engine, artwork: artwork,
             settings: system.settings, downloads: downloads, history: history

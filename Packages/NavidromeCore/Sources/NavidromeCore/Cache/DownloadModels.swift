@@ -141,6 +141,15 @@ public enum DownloadEvent: Sendable, Equatable {
     case failed(songID: String, message: String)
 }
 
+/// A download boundary that can send headers with a request (the audiobook
+/// server wants a login header, which Subsonic's music downloads carry in the URL).
+@MainActor
+public protocol HeaderDownloadTransport: DownloadTransport {
+    func start(songID: String, from url: URL, headers: [String: String], allowsCellular: Bool)
+}
+
+extension BackgroundDownloadTransport: HeaderDownloadTransport {}
+
 /// The download boundary. Production uses a background `URLSession`; tests use a fake.
 @MainActor
 public protocol DownloadTransport: AnyObject {

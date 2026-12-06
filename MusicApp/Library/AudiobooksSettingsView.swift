@@ -40,7 +40,7 @@ struct AudiobooksSettingsView: View {
             Button("Disconnect", role: .destructive) { connection.disconnect() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Bzide forgets this login. Your books and places stay on the server.")
+            Text("Bzide forgets this login and removes books downloaded to this iPhone. Your books and places stay on the server.")
         }
     }
 

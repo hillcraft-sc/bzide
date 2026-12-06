@@ -93,8 +93,12 @@ public final class AudiobookshelfConnection {
     }
 
     /// Forgets the login. (Downloaded books and saved places are the caller's to remove.)
+    /// Called after disconnecting, so the app can remove what belonged to the login (downloaded books).
+    @ObservationIgnored public var onDisconnect: (@MainActor () -> Void)?
+
     public func disconnect() {
         try? store.delete()
+        onDisconnect?()
         credentials = nil
         client = nil
         server.use(nil)

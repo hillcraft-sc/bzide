@@ -6,14 +6,18 @@ struct BookDetailView: View {
     let client: AudiobookshelfClient
     let summary: BookSummary
     let engine: AudiobookEngine
+    let downloads: BookDownloadManager
     @State private var model: AudiobookDetailModel
     @State private var bookmarks: AudiobookBookmarksModel
 
-    init(client: AudiobookshelfClient, summary: BookSummary, engine: AudiobookEngine) {
+    init(client: AudiobookshelfClient, summary: BookSummary, engine: AudiobookEngine, downloads: BookDownloadManager) {
         self.client = client
         self.summary = summary
         self.engine = engine
-        _model = State(initialValue: AudiobookDetailModel(client: client, itemID: summary.id))
+        self.downloads = downloads
+        _model = State(initialValue: AudiobookDetailModel(
+            client: client, itemID: summary.id, offlineCopy: { [downloads] in downloads.downloadedBook(summary.id) }
+        ))
         _bookmarks = State(initialValue: BookmarksCache.shared.model(client: client, itemID: summary.id))
     }
 
@@ -29,7 +33,11 @@ struct BookDetailView: View {
                     Button("Try Again") { Task { await model.load() } }
                 }
             case .loaded(let book):
+                if model.isOffline {
+                    Section { Text("Can't reach the server. Showing the copy saved on this iPhone.").font(.footnote).foregroundStyle(.secondary) }
+                }
                 playSection(book)
+                downloadSection(book)
                 if let description = book.description, !description.isEmpty {
                     Section("About") { Text(description) }.themedRows(grouped: true)
                 }
@@ -71,6 +79,34 @@ struct BookDetailView: View {
                 }
             }
             .accessibilityElement(children: .combine)
+        }
+        .themedRows(grouped: true)
+    }
+
+    private func downloadSection(_ book: Book) -> some View {
+        Section {
+            switch downloads.state(ofBook: book.id) {
+            case .notDownloaded:
+                Button("Download", systemImage: "arrow.down.circle") { downloads.download(book) }
+            case .waiting:
+                Label("Waiting to download", systemImage: "clock")
+                Button("Cancel Download", role: .destructive) { downloads.remove(book.id) }
+            case .downloading(let progress):
+                ProgressView(value: progress) { Text("Downloading") }
+                    .accessibilityValue("\(Int(progress * 100)) percent")
+                Button("Cancel Download", role: .destructive) { downloads.remove(book.id) }
+            case .done:
+                Label("Downloaded", systemImage: "checkmark.circle.fill")
+                Button("Remove Download", role: .destructive) { downloads.remove(book.id) }
+            case .failed(let message):
+                Text("Download stopped: \(message)").font(.footnote).foregroundStyle(.secondary)
+                Button("Try Again", systemImage: "arrow.clockwise") { downloads.retryFailed(book.id) }
+                Button("Remove Download", role: .destructive) { downloads.remove(book.id) }
+            }
+        } footer: {
+            if case .notDownloaded = downloads.state(ofBook: book.id) {
+                Text("Saves the book on this iPhone so it plays without a connection.")
+            }
         }
         .themedRows(grouped: true)
     }

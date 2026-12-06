@@ -336,9 +336,19 @@ public final class AudiobookEngine {
         isLoaded = true
     }
 
+    /// Where a downloaded book's file is on the device, if it is: played from
+    /// there, with no network and no login.
+    @ObservationIgnored public var localFile: (@MainActor (_ itemID: String, _ track: AudioTrack) -> URL?)?
+
     private func makeItem(for trackIndex: Int) -> PlayerItem? {
-        guard let track = book?.tracks[trackIndex], let url = server.streamURL(for: track) else { return nil }
+        guard let book, book.tracks.indices.contains(trackIndex) else { return nil }
+        let track = book.tracks[trackIndex]
         let entry = QueueEntry.ID()
+        if let file = localFile?(book.id, track) {
+            trackOfEntry[entry] = trackIndex
+            return PlayerItem(entryID: entry, url: file)
+        }
+        guard let url = server.streamURL(for: track) else { return nil }
         trackOfEntry[entry] = trackIndex
         return PlayerItem(entryID: entry, url: url, headers: ["Authorization": authorization])
     }

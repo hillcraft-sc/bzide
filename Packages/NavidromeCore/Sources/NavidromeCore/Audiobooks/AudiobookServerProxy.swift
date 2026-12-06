@@ -53,10 +53,15 @@ public final class AudiobookDetailModel {
 
     @ObservationIgnored private let client: AudiobookshelfClient
     @ObservationIgnored private let itemID: String
+    /// The copy saved on the device, shown when the server can't be reached.
+    @ObservationIgnored private let offlineCopy: @MainActor () -> Book?
+    /// Whether what's shown is that saved copy.
+    public private(set) var isOffline = false
 
-    public init(client: AudiobookshelfClient, itemID: String) {
+    public init(client: AudiobookshelfClient, itemID: String, offlineCopy: @escaping @MainActor () -> Book? = { nil }) {
         self.client = client
         self.itemID = itemID
+        self.offlineCopy = offlineCopy
     }
 
     public var book: Book? {
@@ -67,10 +72,18 @@ public final class AudiobookDetailModel {
         if book == nil { state = .loading }
         do {
             state = .loaded(try await client.book(itemID))
+            isOffline = false
         } catch {
             if Task.isCancelled { return }
             // A failed refresh keeps the book shown.
-            if book == nil { state = .failed(error.localizedDescription) }
+            if book == nil {
+                if let saved = offlineCopy() {
+                    state = .loaded(saved)
+                    isOffline = true
+                } else {
+                    state = .failed(error.localizedDescription)
+                }
+            }
         }
     }
 }

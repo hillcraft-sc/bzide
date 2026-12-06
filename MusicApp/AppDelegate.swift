@@ -33,11 +33,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         handleEventsForBackgroundURLSession identifier: String,
         completionHandler: @escaping () -> Void
     ) {
-        guard identifier == BackgroundDownloadTransport.sessionIdentifier else {
+        guard BackgroundDownloadTransport.allSessionIdentifiers.contains(identifier) else {
             completionHandler()
             return
         }
-        BackgroundDownloadTransport.handleBackgroundEvents(completion: Self.sendable(completionHandler))
+        BackgroundDownloadTransport.handleBackgroundEvents(identifier: identifier, completion: Self.sendable(completionHandler))
     }
 
     /// The handler is called on the main thread, but crosses through a

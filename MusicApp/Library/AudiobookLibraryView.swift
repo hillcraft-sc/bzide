@@ -6,10 +6,11 @@ import SwiftUI
 struct AudiobookLibraryView: View {
     let connection: AudiobookshelfConnection
     let engine: AudiobookEngine
+    let downloads: BookDownloadManager
 
     var body: some View {
         if let client = connection.client, let libraryID = connection.credentials?.libraryID {
-            AudiobookHomeContent(client: client, libraryID: libraryID, engine: engine)
+            AudiobookHomeContent(client: client, libraryID: libraryID, engine: engine, downloads: downloads)
                 // Another library (picked in Settings) is a fresh screen.
                 .id(libraryID)
         } else {
@@ -29,12 +30,14 @@ private struct AudiobookHomeContent: View {
     let client: AudiobookshelfClient
     let libraryID: String
     let engine: AudiobookEngine
+    let downloads: BookDownloadManager
     @State private var home: AudiobookHomeModel
     @State private var list: AudiobookListModel
     @State private var search: AudiobookSearchModel
     @State private var query = ""
 
-    init(client: AudiobookshelfClient, libraryID: String, engine: AudiobookEngine) {
+    init(client: AudiobookshelfClient, libraryID: String, engine: AudiobookEngine, downloads: BookDownloadManager) {
+        self.downloads = downloads
         self.client = client
         self.libraryID = libraryID
         self.engine = engine
@@ -46,6 +49,17 @@ private struct AudiobookHomeContent: View {
     var body: some View {
         List {
             Section { LibrarySourcePicker() }
+            // Always offered, so books on the device can be reached without the server.
+            if !downloads.books.isEmpty, query.trimmingCharacters(in: .whitespaces).isEmpty {
+                Section {
+                    NavigationLink {
+                        DownloadedBooksView(client: client, engine: engine, downloads: downloads)
+                    } label: {
+                        Label("Downloaded", systemImage: "arrow.down.circle")
+                    }
+                }
+                .themedRows(grouped: true)
+            }
             if query.trimmingCharacters(in: .whitespaces).isEmpty {
                 shelves
             } else {
@@ -82,13 +96,13 @@ private struct AudiobookHomeContent: View {
             }
             ForEach(shelves) { shelf in
                 Section(shelf.label) {
-                    ForEach(shelf.books) { BookLink(client: client, book: $0, engine: engine) }
+                    ForEach(shelf.books) { BookLink(client: client, book: $0, engine: engine, downloads: downloads) }
                 }
                 .themedRows(grouped: true)
             }
             Section {
                 NavigationLink {
-                    AllBooksView(client: client, engine: engine, model: list)
+                    AllBooksView(client: client, engine: engine, downloads: downloads, model: list)
                 } label: {
                     Label("All Books", systemImage: "books.vertical")
                 }
@@ -110,7 +124,7 @@ private struct AudiobookHomeContent: View {
                 Section { Text("No books found.").foregroundStyle(.secondary) }
             } else {
                 Section("Books") {
-                    ForEach(results.books) { BookLink(client: client, book: $0, engine: engine) }
+                    ForEach(results.books) { BookLink(client: client, book: $0, engine: engine, downloads: downloads) }
                 }
                 .themedRows(grouped: true)
             }
@@ -122,6 +136,7 @@ private struct AudiobookHomeContent: View {
 private struct AllBooksView: View {
     let client: AudiobookshelfClient
     let engine: AudiobookEngine
+    let downloads: BookDownloadManager
     let model: AudiobookListModel
 
     var body: some View {
@@ -137,7 +152,7 @@ private struct AllBooksView: View {
             case .loaded(let books):
                 Section {
                     ForEach(books) { book in
-                        BookLink(client: client, book: book, engine: engine)
+                        BookLink(client: client, book: book, engine: engine, downloads: downloads)
                             .task { await model.loadMoreIfNeeded(at: book) }
                     }
                     if let error = model.loadMoreError {
@@ -178,21 +193,22 @@ private struct AllBooksView: View {
 }
 
 /// A row that opens the book.
-private struct BookLink: View {
+struct BookLink: View {
     let client: AudiobookshelfClient
     let book: BookSummary
     let engine: AudiobookEngine
+    let downloads: BookDownloadManager
 
     var body: some View {
         NavigationLink {
-            BookDetailView(client: client, summary: book, engine: engine)
+            BookDetailView(client: client, summary: book, engine: engine, downloads: downloads)
         } label: {
             BookRow(client: client, book: book)
         }
     }
 }
 
-private struct BookRow: View {
+struct BookRow: View {
     let client: AudiobookshelfClient
     let book: BookSummary
 
