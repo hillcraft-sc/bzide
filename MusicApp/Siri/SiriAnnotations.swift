@@ -19,6 +19,10 @@ extension View {
         appEntityIdentifier(id.map { EntityIdentifier(for: SongEntity.self, identifier: $0) })
     }
 
+    func siriEntity(bookID id: String) -> some View {
+        appEntityIdentifier(EntityIdentifier(for: AudiobookEntity.self, identifier: id))
+    }
+
     func siriEntity(playlistID id: String) -> some View {
         appEntityIdentifier(EntityIdentifier(for: PlaylistEntity.self, identifier: id))
     }

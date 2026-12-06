@@ -195,7 +195,7 @@ An artist's page shows their picture, a short biography and their albums. Turn o
   - **With an audiobook playing,** Now Playing shows the book (title, author and cover) with skip back and skip forward on the medium size, using the skip lengths you chose in Settings > Audiobooks > Listening, and no favorite heart. Tapping it opens the book's player. It works with only Audiobookshelf connected, too. Shortcuts and the Favorite Song control are for music.
 - **Favorite Song control:** add it to Control Center, or to the Lock Screen in place of the flashlight or camera (Lock Screen > Customize). It hearts the song playing.
 - **Quick actions:** long-press the Bzide icon for Continue, Random Mix, Mix My Cuts and Search.
-- **Siri** (with Apple Intelligence): say "Play [an artist, album or playlist] in Bzide", "Shuffle [something] in Bzide", "Add this to my [playlist] in Bzide", or "Favorite this song in Bzide". "Play music in Bzide" carries on with what you were listening to, or starts a Random Mix; "Play Random Mix in Bzide" works too. This works in CarPlay as well.
+- **Siri** (with Apple Intelligence): say "Play [an artist, album or playlist] in Bzide", "Shuffle [something] in Bzide", "Add this to my [playlist] in Bzide", or "Favorite this song in Bzide". "Play music in Bzide" carries on with what you were listening to, or starts a Random Mix; "Play Random Mix in Bzide" works too. This works in CarPlay as well. For audiobooks: "Play [a book] in Bzide" (or "Play the audiobook [a book] in Bzide"), and "Continue my audiobook in Bzide". With only an Audiobookshelf server connected, "Play music in Bzide" carries on with your book.
 
 ## CarPlay
 
@@ -232,7 +232,7 @@ Your login is kept in the iPhone's Keychain, like your music server's. **Disconn
 - **Skip lengths and speed:** Settings > Audiobooks > **Listening** sets how far Skip Back (10 to 60 seconds) and Skip Forward (10 to 90) jump, in the player and on the lock screen, and the speed.
 - **Sleep timer:** the moon button offers 15, 30, 45 minutes, 1 hour, or **End of Chapter**.
 - Starting a book pauses your music (the queue stays), and starting music pauses the book where it was. The lock screen shows the chapter and cover, with skip back, skip forward and speed.
-- Audiobooks aren't in Siri yet (CarPlay and the Now Playing widget do have them).
+- Siri can play a book or carry on with it, but not bookmark, change the speed or skip chapters by voice yet.
 
 ### Offline
 

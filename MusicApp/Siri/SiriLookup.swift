@@ -44,6 +44,8 @@ enum SiriError: Error, CustomLocalizedStringResourceConvertible {
     case nothingPlaying
     case radio
     case server(String)
+    case booksNotConnected
+    case nothingToContinue
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -52,6 +54,8 @@ enum SiriError: Error, CustomLocalizedStringResourceConvertible {
         case .nothingPlaying: "Nothing is playing in Bzide."
         case .radio: "A radio station can't be a favorite."
         case .server(let message): "\(message)"
+        case .booksNotConnected: "Connect your Audiobookshelf server in Bzide first."
+        case .nothingToContinue: "Bzide has no audiobook to continue. Start one first."
         }
     }
 }

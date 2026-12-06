@@ -43,6 +43,18 @@ struct BzideShortcuts: AppShortcutsProvider {
             systemImageName: "play.fill"
         )
         AppShortcut(
+            intent: ContinueAudiobookIntent(),
+            phrases: [
+                "Continue my audiobook in \(.applicationName)",
+                "Play my audiobook in \(.applicationName)",
+                "Resume my audiobook in \(.applicationName)",
+                "Continue my book in \(.applicationName)",
+                "Play my book in \(.applicationName)",
+            ],
+            shortTitle: "Continue Audiobook",
+            systemImageName: "book.closed"
+        )
+        AppShortcut(
             intent: FavoriteCurrentSongIntent(),
             phrases: [
                 "Favorite this song in \(.applicationName)",

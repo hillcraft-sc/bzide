@@ -19,6 +19,12 @@ struct PlayAudioIntent: AudioPlaybackIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        // An audiobook plays on the book engine, which needs no music server.
+        // Shuffle and repeat, and where in a queue, mean nothing to a book.
+        if case .audiobook(let book) = audioEntity {
+            try await SiriBooks.play(id: book.id)
+            return .result()
+        }
         let library = try SiriAccess.library()
         let engine = library.engine
         if case .playlist(let playlist) = audioEntity, playlist.id == PlaylistEntity.randomMixID {
@@ -60,6 +66,11 @@ struct PlayMusicIntent: AudioPlaybackIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        // Only audiobooks connected: "play music" carries on with the book.
+        if AppModel.shared.library == nil {
+            try await SiriBooks.continueListening()
+            return .result()
+        }
         let library = try SiriAccess.library()
         if library.engine.queue.current != nil {
             library.engine.play()
@@ -67,6 +78,19 @@ struct PlayMusicIntent: AudioPlaybackIntent {
             // Awaited, so the system keeps the app running until the music starts.
             await library.randomMix.start()
         }
+        return .result()
+    }
+}
+
+/// "Continue my audiobook in Bzide": the book being listened to, or the first
+/// of Continue Listening. An App Shortcut phrase, like `PlayMusicIntent`.
+struct ContinueAudiobookIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Continue Audiobook"
+    static let description = IntentDescription("Carries on with the audiobook you were listening to in Bzide.")
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        try await SiriBooks.continueListening()
         return .result()
     }
 }
@@ -106,6 +130,8 @@ enum SiriSongs {
         if case .playlist(let playlist) = entity, playlist.id == PlaylistEntity.randomMixID {
             throw SiriError.notFound
         }
+        // A book isn't songs, so it can't go in a playlist.
+        guard let source = entity.source else { throw SiriError.notFound }
         do {
             if case .artist(let artist) = entity {
                 let (_, count) = try await quick.songCount(ofArtist: artist.id)
@@ -113,7 +139,7 @@ enum SiriSongs {
                     try await intent.requestConfirmation(dialog: "That's \(count) songs by \(artist.name). Go ahead?")
                 }
             }
-            let songs = try await quick.resolve(entity.source).songs
+            let songs = try await quick.resolve(source).songs
             guard !songs.isEmpty else { throw SiriError.notFound }
             return songs
         } catch let error as SubsonicError {

@@ -48,6 +48,8 @@ struct BookDetailView: View {
         .themedList(grouped: true)
         .navigationTitle(summary.title)
         .navigationBarTitleDisplayMode(.inline)
+        // So "play this" on the page means this book.
+        .siriEntity(bookID: summary.id)
         .task { await model.load() }
         .refreshable { await model.load() }
     }
