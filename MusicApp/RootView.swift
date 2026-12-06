@@ -19,7 +19,7 @@ struct RootView: View {
         TabView(selection: $tab) {
             Tab("Library", systemImage: "music.note.house", value: RootTab.library) {
                 NavigationStack(path: $libraryPath) {
-                    LibraryView(model: model, library: library)
+                    LibraryHome(model: model, library: library)
                         .libraryDestinations(library)
                 }
                 .queueOffer(library.queueSync)

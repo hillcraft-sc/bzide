@@ -43,6 +43,10 @@ struct LibraryView: View {
 
     var body: some View {
         List {
+            // Only once an Audiobookshelf server is connected.
+            if model.audiobooks.isConnected {
+                Section { LibrarySourcePicker() }
+            }
             ForEach(Array(layout.groups.enumerated()), id: \.offset) { _, group in
                 switch group {
                 case .carousel(let item):
