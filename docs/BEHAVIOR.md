@@ -994,16 +994,16 @@ Run on a physical iPhone. Each line is one check; note failures in `docs/ISSUES.
 - [x] Switching the output to other speakers or headphones keeps playing on the new output (a Mac gives the app no "pause on unplug" hint).
 - [ ] Artwork: covers show beside artists and albums, large on an album's page, and in the player bar. Playing a song shows its cover in Control Center's Now Playing. Quit, go offline and reopen: covers already seen still show. A missing cover shows a music note.
 
-### macOS app: the shared screens (Gitea #48, parity step 2)
-The Mac app shows the iPhone's own screens (`Shared/`) in a Mac window: a sidebar (Library, Artists, Albums, Playlists, Genres, Favorites, Recently Played, Radio, Downloads, Wishlist, Search, and Audiobooks once Audiobookshelf is connected), a player bar along the bottom of the window (cover, title, transport buttons, position) and Now Playing as a sidebar screen (no pop-up), the mix buttons (Random Mix, Mix My Cuts, Spin the Dial) in the sidebar rather than the Library screen, and Settings in its own window (⌘,). Anything that works on the iPhone should work here; this list is what to check first.
-- [ ] Signed out: the Welcome screen asks what to connect; signing in (password, API key or single sign-on) shows the library.
-- [ ] Every sidebar item opens its screen, and the screens inside (an artist, an album, a playlist) open and go back.
-- [ ] Library: the carousels load, Edit changes what's shown, a tap plays.
-- [ ] Search (⌘F from anywhere) finds songs, albums and artists, and plays them.
-- [ ] Playing from any screen shows the player bar, with nothing scrolling under it; clicking its cover or title goes to Now Playing in the window (controls, queue, lyrics, visualizer), not a pop-up.
-- [ ] The Library screen shows only the carousels (no repeated links or mix buttons); Random Mix, Mix My Cuts and Spin the Dial are buttons in the sidebar and start playing; text isn't tight against the sidebar's edge.
-- [ ] Favorites, ratings and the add-to-playlist menus work from right-click and the row menus.
-- [ ] Downloads: download an album, it plays offline; Radio plays a station; Wishlist and Recently Played open.
-- [ ] Settings (⌘,) opens its window with every section, and a change (theme, streaming quality) takes effect.
-- [ ] Audiobooks (when connected): the shelves, a book's page, playing with chapters and speed, bookmarks, the mini player.
-- [ ] Quit and reopen: signed in, the queue restored, the window as it was.
+### macOS app: the Mac interface (Gitea #48, rebuilt 2026-12-06)
+The Mac app has its own interface (`BzideMac/`), in the Mac's look (system colors, the user's accent color), over the same playback, library and account logic as the iPhone (`Shared/`, `NavidromeCore`). A window with a sidebar (Library: Albums, Artists, Favorites, Genres, Recently Played; Mixes: Random Mix, Mix My Cuts, Spin the Dial; Discover: Radio, Downloads, Wishlist; Audiobooks, once Audiobookshelf is connected; Playlists), a search field at the top of the sidebar, and a player bar along the bottom. Clicking the bar's cover opens the player screen over the window, with Lyrics or Continue Playing (the queue) beside the controls. Settings is its own window (⌘,), and Window > Mini Player is a small always-on-top player. Check:
+- [ ] Signed out: the welcome form connects a Navidrome server (password or API key), or "Use Audiobookshelf Instead…" connects only an audiobook server, which opens the audiobook-only window.
+- [ ] Every sidebar item opens its screen; an album, artist, genre or playlist opens and the back button returns. Right-click on songs, albums and playlists gives the same actions as the iPhone's menus.
+- [ ] Double-click a song plays from there; the bar shows shuffle, previous, play/pause, next and repeat, the song with a heart (favorite), a position slider, the "…" song menu, Lyrics, Up Next and AirPlay. The space bar plays and pauses, except while typing in a text field (a space in the search field is a space).
+- [ ] The player screen (cover click): Lyrics follow the song and light each word as it is sung; the other button shows the queue (double-click jumps, Clear empties it); Esc or X closes it. Lyrics show only here, never on another page.
+- [ ] Search (⌘F) finds songs and albums, and audiobooks and authors when Audiobookshelf is connected.
+- [ ] Random Mix, Mix My Cuts and Spin the Dial in the sidebar start playing. Playlists: New, Rename, Delete, remove and reorder songs.
+- [ ] Downloads: download an album, it plays offline. Radio plays a station; Wishlist opens, imports and exports its CSV.
+- [ ] Audiobooks (connected): Listen Now shelves, All Books (sort), Authors and Series open their books; a book's page has Play or Resume, Download, bookmarks and chapters (double-click plays from there). Playing a book switches the bar to book controls (chapter and skip buttons, whole-book scrubber, speed) and the player screen shows chapters or bookmarks. Music started later takes over the player, and the reverse.
+- [ ] Settings has General (profile picture, account, ratings, scrobbling), Playback, Library, Downloads, Lyrics, Radio (Find Stations Online, Spin the Dial with Genres), Visualizer (Weather place), Equalizer, Wishlist, Data (backup and restore, Stats for Nerds, About), Audiobooks (connect, skip intervals, speed) and Help; a change takes effect.
+- [ ] The keyboard's media keys and the system Now Playing item show and control music and books.
+- [ ] Quit and reopen: signed in, the queue restored.
