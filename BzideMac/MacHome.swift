@@ -55,10 +55,13 @@ struct MacHome: View {
                 .help("Choose the shelves Home shows")
             }
         }
-        .task(id: layout.shown) { await load() }
+        // Loads run in their own tasks, not the view's: a view task that is cancelled
+        // mid-load (the layout is read again at launch) leaves a model spinning, and
+        // the next load is skipped while the cancelled one finishes.
+        .onChange(of: layout.shown, initial: true) { Task { await load() } }
         // The Shelf's years setting changes what it picks.
-        .task(id: library.settings.settings.shelfYears) {
-            if layout.shown.contains(.theShelf) { await theShelf.load() }
+        .onChange(of: library.settings.settings.shelfYears) {
+            if layout.shown.contains(.theShelf) { Task { await theShelf.load() } }
         }
     }
 
