@@ -8,6 +8,7 @@ import Observation
 final class MacModel {
     private(set) var client: SubsonicClient?
     private(set) var engine: PlaybackEngine?
+    private(set) var artwork: MacArtworkCache?
     private(set) var username = ""
     var signInError: String?
     private(set) var isSigningIn = false
@@ -51,6 +52,8 @@ final class MacModel {
         try? credentialStore.delete()
         engine = nil
         client = nil
+        artwork = nil
+        nowPlaying.loadArtwork = nil
         username = ""
     }
 
@@ -66,6 +69,9 @@ final class MacModel {
             player: player, session: session, nowPlaying: nowPlaying, urls: resolver, store: queueStore,
             scheduler: TaskScheduler(), network: network, scrobbler: scrobbler
         )
+        let artwork = MacArtworkCache.standard(client: client)
+        self.artwork = artwork
+        nowPlaying.loadArtwork = { [artwork] id in await artwork.image(for: id, pixels: 600) }
         self.client = client
         username = credentials.username
         Task { await scrobbler.flush() }

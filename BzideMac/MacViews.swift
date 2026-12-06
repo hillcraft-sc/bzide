@@ -7,6 +7,7 @@ struct MacRootView: View {
     var body: some View {
         if let client = model.client, let engine = model.engine {
             MacLibraryView(model: model, client: client, engine: engine)
+                .environment(\.artworkCache, model.artwork)
         } else {
             MacSignInView(model: model)
         }
@@ -142,7 +143,11 @@ struct MacArtistList: View {
             ForEach(sections, id: \.name) { section in
                 Section(section.name) {
                     ForEach(section.artists) { artist in
-                        NavigationLink(artist.name) { MacArtistView(client: client, engine: engine, artist: artist) }
+                        NavigationLink {
+                            MacArtistView(client: client, engine: engine, artist: artist)
+                        } label: {
+                            Label { Text(artist.name) } icon: { MacArtworkView(coverArtID: artist.coverArtID, side: 32) }
+                        }
                     }
                 }
             }
@@ -168,10 +173,12 @@ struct MacArtistView: View {
                 NavigationLink {
                     MacAlbumView(client: client, engine: engine, album: album)
                 } label: {
-                    VStack(alignment: .leading) {
-                        Text(album.name)
-                        if let year = album.year { Text(String(year)).font(.caption).foregroundStyle(.secondary) }
-                    }
+                    Label {
+                        VStack(alignment: .leading) {
+                            Text(album.name)
+                            if let year = album.year { Text(String(year)).font(.caption).foregroundStyle(.secondary) }
+                        }
+                    } icon: { MacArtworkView(coverArtID: album.coverArtID, side: 40) }
                 }
             }
         }
@@ -197,10 +204,12 @@ struct MacAlbumGrid: View {
                 NavigationLink {
                     MacAlbumView(client: client, engine: engine, album: album)
                 } label: {
-                    VStack(alignment: .leading) {
-                        Text(album.name)
-                        if let artist = album.artist { Text(artist).font(.caption).foregroundStyle(.secondary) }
-                    }
+                    Label {
+                        VStack(alignment: .leading) {
+                            Text(album.name)
+                            if let artist = album.artist { Text(artist).font(.caption).foregroundStyle(.secondary) }
+                        }
+                    } icon: { MacArtworkView(coverArtID: album.coverArtID, side: 40) }
                 }
             }
         }
@@ -220,6 +229,15 @@ struct MacAlbumView: View {
 
     var body: some View {
         List {
+            HStack(spacing: 16) {
+                MacArtworkView(coverArtID: album.coverArtID, side: 140)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(album.name).font(.title2.bold())
+                    if let artist = album.artist { Text(artist).foregroundStyle(.secondary) }
+                    if let year = album.year { Text(String(year)).font(.caption).foregroundStyle(.secondary) }
+                }
+            }
+            .padding(.vertical, 8)
             if let error { Text(error).foregroundStyle(.secondary) }
             ForEach(Array(songs.enumerated()), id: \.element.id) { index, song in
                 HStack {
@@ -260,6 +278,7 @@ struct MacPlayerBar: View {
     var body: some View {
         if let song = engine.queue.current?.song {
             HStack(spacing: 16) {
+                MacArtworkView(coverArtID: song.coverArtID, side: 44)
                 VStack(alignment: .leading) {
                     Text(song.title).lineLimit(1)
                     if let artist = song.artist { Text(artist).font(.caption).foregroundStyle(.secondary).lineLimit(1) }

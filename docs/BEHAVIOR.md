@@ -992,3 +992,4 @@ Run on a physical iPhone. Each line is one check; note failures in `docs/ISSUES.
 - [x] The keyboard's media keys and Control Center's Now Playing show the song and control it, including scrubbing.
 - [x] Gapless: an album plays through its tracks with no gap. Quit and reopen: the queue comes back where it was.
 - [x] Switching the output to other speakers or headphones keeps playing on the new output (a Mac gives the app no "pause on unplug" hint).
+- [ ] Artwork: covers show beside artists and albums, large on an album's page, and in the player bar. Playing a song shows its cover in Control Center's Now Playing. Quit, go offline and reopen: covers already seen still show. A missing cover shows a music note.

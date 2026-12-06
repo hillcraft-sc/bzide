@@ -1,3 +1,4 @@
+import AppKit
 import MediaPlayer
 import NavidromeCore
 
@@ -6,6 +7,11 @@ import NavidromeCore
 final class MacNowPlaying: NowPlayingControlling {
     var onCommand: (@MainActor (RemoteCommand) -> Void)?
 
+    /// Fetches cover art by id; set once signed in, as it needs the server.
+    var loadArtwork: ((String) async -> NSImage?)?
+    private var artworkCoverID: String?
+    private var artwork: MPMediaItemArtwork?
+    private var artworkTask: Task<Void, Never>?
     private let infoCenter = MPNowPlayingInfoCenter.default()
     private let commandCenter = MPRemoteCommandCenter.shared()
 
@@ -35,6 +41,9 @@ final class MacNowPlaying: NowPlayingControlling {
         guard let info else {
             infoCenter.nowPlayingInfo = nil
             infoCenter.playbackState = .stopped
+            artworkTask?.cancel()
+            artworkCoverID = nil
+            artwork = nil
             return
         }
         commandCenter.nextTrackCommand.isEnabled = info.hasNext
@@ -48,7 +57,39 @@ final class MacNowPlaying: NowPlayingControlling {
         if let artist = info.artist { dictionary[MPMediaItemPropertyArtist] = artist }
         if let album = info.album { dictionary[MPMediaItemPropertyAlbumTitle] = album }
         if let duration = info.duration { dictionary[MPMediaItemPropertyPlaybackDuration] = duration }
+        if info.coverArtID == artworkCoverID {
+            dictionary[MPMediaItemPropertyArtwork] = artwork
+        } else {
+            fetchArtwork(for: info.coverArtID)
+        }
         infoCenter.nowPlayingInfo = dictionary
         infoCenter.playbackState = info.isPlaying ? .playing : .paused
+    }
+
+    private func fetchArtwork(for coverID: String?) {
+        artworkTask?.cancel()
+        artworkCoverID = coverID
+        artwork = nil
+        guard let coverID, let loadArtwork else { return }
+        artworkTask = Task { [weak self] in
+            guard let image = await loadArtwork(coverID), !Task.isCancelled else { return }
+            self?.artworkLoaded(image, for: coverID)
+        }
+    }
+
+    private func artworkLoaded(_ image: NSImage, for coverID: String) {
+        // The track may have changed while the image was loading.
+        guard coverID == artworkCoverID, var dictionary = infoCenter.nowPlayingInfo else { return }
+        let artwork = Self.makeArtwork(image)
+        self.artwork = artwork
+        dictionary[MPMediaItemPropertyArtwork] = artwork
+        infoCenter.nowPlayingInfo = dictionary
+    }
+
+    /// MediaPlayer calls the artwork closure on its own queue, and this target
+    /// defaults to main-actor isolation, so it's built in a nonisolated function
+    /// (see .claude/CLAUDE.md) to stay callable anywhere.
+    nonisolated private static func makeArtwork(_ image: NSImage) -> MPMediaItemArtwork {
+        MPMediaItemArtwork(boundsSize: image.size) { _ in image }
     }
 }
