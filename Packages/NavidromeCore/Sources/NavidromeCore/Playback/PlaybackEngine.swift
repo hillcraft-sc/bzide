@@ -437,6 +437,20 @@ public final class PlaybackEngine {
         saveSnapshot()
     }
 
+    /// How far Skip Back and Skip Forward jump (Gitea #46).
+    public static let skipInterval: TimeInterval = 10
+
+    /// Jumps `seconds` ahead (negative: back) in the current song. Skipping
+    /// forward past the end goes to the next song instead of parking at the end.
+    public func skip(by seconds: TimeInterval) {
+        guard !queue.isEmpty, !isLive else { return }
+        if seconds > 0, let duration, position + seconds >= duration {
+            next()
+        } else {
+            seek(to: position + seconds)
+        }
+    }
+
     // MARK: - Remote commands
 
     /// The CarPlay screen just connected. The audio route may change before

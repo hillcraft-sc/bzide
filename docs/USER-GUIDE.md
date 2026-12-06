@@ -45,8 +45,9 @@ Above the tabs sits the **mini player**: what's playing, with play/pause and nex
 
 ### Now Playing
 
-- **Controls:** shuffle, previous, play/pause, next and repeat. Previous restarts the song if it has played for more than 3 seconds; tap again to go back a song.
+- **Controls:** previous, skip back, play/pause, skip forward and next. **Shuffle** and **Repeat** are in the **Queue** heading, below. Previous restarts the song if it has played for more than 3 seconds; tap again to go back a song.
 - **The progress bar:** drag it to jump to any point.
+- **Skip Back 10 Seconds and Skip Forward 10 Seconds:** the round arrow buttons on either side of Play. Skipping forward in the last 10 seconds of a song goes to the next song. Not shown for a radio station.
 - **The row of buttons** under the controls: the **heart** (favorite), the **rating**, **AirPlay** (choose speakers, headphones or a TV), **Lyrics**, and the **visualizer**.
 - **The status line** shows whether it's playing, and the song's format and quality. Tap the quality to hide it.
 - **The moon** (top right) is the **sleep timer**: 15, 30 or 45 minutes, 1 hour, or End of Song. The music fades out and pauses.

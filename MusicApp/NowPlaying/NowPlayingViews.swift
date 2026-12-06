@@ -118,7 +118,7 @@ struct NowPlayingView: View {
                 .id(artwork)
                 .frame(maxWidth: .infinity)
                 .listRowSeparator(.hidden)
-            TransportControls(engine: engine, equalizer: model.equalizer)
+            TransportControls(engine: engine, equalizer: model.equalizer, showsModeButtons: false)
             // The song a station is playing: in the library, or not (once
             // the search has said so), to add to the Wishlist.
             if engine.isLive, let match = library.onAir.match {
@@ -190,6 +190,9 @@ struct NowPlayingView: View {
                 }
                 // At the accessibility sizes, under the heading (see `queueHeaderLayout`).
                 if !typeSize.isAccessibilitySize { Spacer() }
+                if !engine.isLive {
+                    QueueModeButtons(engine: engine)
+                }
                 if engine.queue.hasNext {
                     Button("Clear Up Next") { engine.clearUpNext() }
                         .font(.subheadline)
@@ -375,5 +378,39 @@ private struct WishlistButton: View {
         }
         .font(.subheadline.weight(.semibold))
         .frame(maxWidth: .infinity)
+    }
+}
+
+extension RepeatMode {
+    /// The repeat button's spoken name.
+    var title: String {
+        switch self {
+        case .off: "Repeat Off"
+        case .all: "Repeat All"
+        case .one: "Repeat One"
+        }
+    }
+}
+
+/// Shuffle and repeat, in the queue's header: they act on the queue, and
+/// that keeps the buttons under the progress bar to the few that play.
+struct QueueModeButtons: View {
+    let engine: PlaybackEngine
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(engine.isShuffled ? "Shuffle On" : "Shuffle Off", systemImage: "shuffle") {
+                engine.toggleShuffle()
+            }
+            .foregroundStyle(engine.isShuffled ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+            Button(engine.repeatMode.title, systemImage: engine.repeatMode == .one ? "repeat.1" : "repeat") {
+                engine.cycleRepeatMode()
+            }
+            .foregroundStyle(engine.repeatMode == .off ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+        }
+        .labelStyle(.tapTarget)
+        .buttonStyle(.borderless)
+        .textCase(nil)
+        .disabled(engine.queue.isEmpty)
     }
 }

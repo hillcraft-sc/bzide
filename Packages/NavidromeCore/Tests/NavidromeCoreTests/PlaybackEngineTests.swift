@@ -190,6 +190,26 @@ struct PlaybackEngineTests {
         #expect(player.seeks == [200, 0])
     }
 
+    @Test func skipMovesByTheIntervalAndClampsAtTheStart() {
+        let engine = makeEngine()
+        engine.play(songs: songs)
+        engine.seek(to: 100)
+        engine.skip(by: PlaybackEngine.skipInterval)
+        engine.skip(by: -PlaybackEngine.skipInterval)
+        engine.seek(to: 4)
+        engine.skip(by: -PlaybackEngine.skipInterval)
+        #expect(player.seeks == [100, 110, 100, 4, 0])
+    }
+
+    @Test func skipForwardPastTheEndGoesToTheNextSong() {
+        let engine = makeEngine()
+        engine.play(songs: songs)
+        let first = engine.queue.current?.id
+        engine.seek(to: 195)
+        engine.skip(by: PlaybackEngine.skipInterval)
+        #expect(engine.queue.current?.id != first)
+    }
+
     @Test func playerDurationReplacesMetadataDuration() {
         let engine = makeEngine()
         engine.play(songs: songs)

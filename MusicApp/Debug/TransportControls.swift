@@ -5,6 +5,8 @@ struct TransportControls: View {
     let engine: PlaybackEngine
     /// Shows whether the equalizer is heard; the debug player has none.
     var equalizer: EqualizerModel?
+    /// Shuffle and repeat at the edges of the buttons. Now Playing puts them in the queue's header instead.
+    var showsModeButtons = true
     /// While dragging, the slider shows this instead of the engine's position.
     @State private var scrubPosition: TimeInterval?
 
@@ -68,20 +70,24 @@ struct TransportControls: View {
             // Previous, play and next are centered under the progress bar; shuffle
             // and repeat sit at the edges as overlays so they don't pull them off center.
             // A radio station can't be shuffled or repeated, so they're hidden for one.
-            HStack(spacing: 28) {
+            HStack(spacing: 20) {
                 Button("Previous", systemImage: "backward.fill") { engine.previous() }
                     .disabled(engine.isLive)
+                Button("Skip Back 10 Seconds", systemImage: "gobackward.10") { engine.skip(by: -PlaybackEngine.skipInterval) }
+                    .disabled(engine.isLive || engine.queue.isEmpty)
                 Button(engine.status.isActive ? "Pause" : "Play",
                        systemImage: engine.status.isActive ? "pause.fill" : "play.fill") {
                     engine.togglePlayPause()
                 }
                 .font(.largeTitle)
+                Button("Skip Forward 10 Seconds", systemImage: "goforward.10") { engine.skip(by: PlaybackEngine.skipInterval) }
+                    .disabled(engine.isLive || engine.queue.isEmpty)
                 Button("Next", systemImage: "forward.fill") { engine.next() }
                     .disabled(!engine.canGoNext)
             }
             .frame(maxWidth: .infinity)
             .overlay(alignment: .leading) {
-                if !engine.isLive {
+                if showsModeButtons && !engine.isLive {
                     Button(engine.isShuffled ? "Shuffle On" : "Shuffle Off", systemImage: "shuffle") {
                         engine.toggleShuffle()
                     }
@@ -89,8 +95,8 @@ struct TransportControls: View {
                 }
             }
             .overlay(alignment: .trailing) {
-                if !engine.isLive {
-                    Button(repeatLabel, systemImage: engine.repeatMode == .one ? "repeat.1" : "repeat") {
+                if showsModeButtons && !engine.isLive {
+                    Button(engine.repeatMode.title, systemImage: engine.repeatMode == .one ? "repeat.1" : "repeat") {
                         engine.cycleRepeatMode()
                     }
                     .foregroundStyle(engine.repeatMode == .off ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
@@ -104,14 +110,6 @@ struct TransportControls: View {
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         .padding(.vertical, 4)
-    }
-
-    private var repeatLabel: String {
-        switch engine.repeatMode {
-        case .off: "Repeat Off"
-        case .all: "Repeat All"
-        case .one: "Repeat One"
-        }
     }
 
     private var statusText: String {
