@@ -230,8 +230,22 @@ private struct LyricsPane: View {
 
 private struct RadioPane: View {
     @Bindable private var settings: StreamingSettingsModel
+    private let library: Library
+    @State private var isChoosingGenres = false
 
-    init(library: Library) { settings = library.settings }
+    init(library: Library) {
+        self.library = library
+        settings = library.settings
+    }
+
+    private var genresSummary: String {
+        let genres = settings.settings.spinTheDial.genres
+        switch genres.count {
+        case 0: return "Any"
+        case 1, 2: return genres.joined(separator: ", ")
+        default: return "\(genres.count) genres"
+        }
+    }
 
     var body: some View {
         Form {
@@ -246,6 +260,9 @@ private struct RadioPane: View {
             Section {
                 Picker("Mode", selection: $settings.settings.spinTheDial.mode) {
                     ForEach(DialSettings.Mode.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                LabeledContent("Genres") {
+                    Button(genresSummary + "…") { isChoosingGenres = true }
                 }
                 Toggle("My Country Only", isOn: $settings.settings.spinTheDial.myCountryOnly)
                 Picker("Minimum Quality", selection: $settings.settings.spinTheDial.minimumBitrate) {
@@ -262,6 +279,9 @@ private struct RadioPane: View {
             .disabled(!settings.settings.findStationsOnline)
         }
         .formStyle(.grouped)
+        .sheet(isPresented: $isChoosingGenres) {
+            MacDialGenres(model: library.stationSearchModel(), genres: $settings.settings.spinTheDial.genres)
+        }
     }
 }
 
@@ -284,6 +304,7 @@ private struct VisualizerPane: View {
                         ForEach(LiveWeatherProvider.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     Toggle("Use My Location", isOn: $settings.settings.liveWeatherUsesLocation)
+                    if !settings.settings.liveWeatherUsesLocation { MacWeatherPlaceField(settings: settings) }
                 }
             } header: {
                 Text("Weather (Live)")
