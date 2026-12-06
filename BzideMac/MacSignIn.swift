@@ -21,6 +21,7 @@ struct MacSignIn: View {
             Text("Connect to Navidrome").font(.largeTitle.bold())
             Form {
                 TextField("Server", text: $server, prompt: Text("https://music.example.com"))
+                    .multilineTextAlignment(.leading)
                 Picker("Sign in with", selection: $usesAPIKey) {
                     Text("Password").tag(false)
                     Text("API Key").tag(true)
@@ -28,9 +29,12 @@ struct MacSignIn: View {
                 .pickerStyle(.segmented)
                 if usesAPIKey {
                     SecureField("API Key", text: $apiKey)
+                        .multilineTextAlignment(.leading)
                 } else {
                     TextField("Username", text: $username)
+                        .multilineTextAlignment(.leading)
                     SecureField("Password", text: $password)
+                        .multilineTextAlignment(.leading)
                 }
             }
             .formStyle(.grouped)

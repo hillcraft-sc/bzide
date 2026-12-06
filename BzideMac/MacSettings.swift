@@ -417,6 +417,7 @@ struct AudiobooksPane: View {
     @ViewBuilder private var notConnected: some View {
         Section {
             TextField("Server", text: $address, prompt: Text("https://books.example.com"))
+                .multilineTextAlignment(.leading)
                 .disabled(server != nil)
             if server != nil {
                 Button("Change Server") { server = nil; errorMessage = nil }
@@ -460,9 +461,12 @@ struct AudiobooksPane: View {
             }
             if usingPassword {
                 TextField("Username", text: $username)
+                    .multilineTextAlignment(.leading)
                 SecureField("Password", text: $password)
+                    .multilineTextAlignment(.leading)
             } else {
                 SecureField("API Key", text: $apiKey)
+                    .multilineTextAlignment(.leading)
             }
             Button(isWorking ? "Signing in…" : "Sign In") { Task { await signInTapped(usingPassword: usingPassword) } }
                 .disabled(isWorking || (usingPassword ? username.isEmpty || password.isEmpty : apiKey.isEmpty))
