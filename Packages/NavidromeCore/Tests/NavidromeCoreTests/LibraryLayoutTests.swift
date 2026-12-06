@@ -34,15 +34,15 @@ struct LibraryLayoutTests {
         layout.setShown(.spinTheDial, false)
         #expect(!layout.shown.contains(.radio))
         #expect(layout.groups.first == .carousel(.recentlyAdded))
-        // The three carousels, then the links that are left.
-        #expect(layout.groups.count == 4)
+        // The four carousels, then the links that are left.
+        #expect(layout.groups.count == 5)
     }
 
     @Test func linksMovedFirstAreGroupedBeforeTheRest() {
         var layout = LibraryLayout()
         layout.setShown(.recentlyAdded, true)
         // Artists and Albums to the top; Recently Added after them.
-        layout.move(fromOffsets: IndexSet([6, 7]), toOffset: 0)
+        layout.move(fromOffsets: IndexSet([7, 8]), toOffset: 0)
         #expect(layout.shown.prefix(3) == [.artists, .albums, .recentlyAdded])
         #expect(layout.groups.prefix(3) == [.links([.artists, .albums]), .carousel(.recentlyAdded), .carousel(.recentlyPlayed)])
     }
