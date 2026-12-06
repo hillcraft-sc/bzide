@@ -36,6 +36,14 @@ struct SettingsView: View {
     private static let sourceURL = URL(string: "https://github.com/hillcraft-sc/bzide")
     private static let issuesURL = URL(string: "https://github.com/hillcraft-sc/bzide/issues")
 
+    /// The Shelf's on/off switch over its number of years (0 is off).
+    private var shelfUsesYears: Binding<Bool> {
+        Binding(
+            get: { settings.settings.shelfYears > 0 },
+            set: { settings.settings.shelfYears = $0 ? 2 : 0 }
+        )
+    }
+
     /// "1.1 (3)", for bug reports.
     private var versionText: String {
         let info = Bundle.main.infoDictionary
@@ -179,6 +187,20 @@ struct SettingsView: View {
                 Text("Artists")
             } footer: {
                 Text("Mark Incomplete Albums: an artist's page marks the albums you don't have all of, and an album's page says which tracks are missing. To do this, Bzide reads each of the artist's albums from your server the first time you open them.\n\nLook Up Artists Online: an artist's page adds their biography from Wikipedia and lists the releases you don't have, from MusicBrainz (musicbrainz.org), with covers from the Cover Art Archive; with Mark Incomplete Albums, MusicBrainz also gives each album's full track count. They get only the artist's name or MusicBrainz ID. Answers are kept on this iPhone for two weeks.")
+            }
+            .themedRows(grouped: true)
+            Section {
+                Toggle("Include Albums Not Played in Years", isOn: shelfUsesYears)
+                if settings.settings.shelfYears > 0 {
+                    Stepper(
+                        "Not Played in \(settings.settings.shelfYears) \(settings.settings.shelfYears == 1 ? "Year" : "Years")",
+                        value: $settings.settings.shelfYears, in: 1...50
+                    )
+                }
+            } header: {
+                Text("The Shelf")
+            } footer: {
+                Text("The Shelf, a row on Library, suggests albums you own but have never played. Turn this on to include albums you haven't played for a number of years too. It uses the play counts and dates your server keeps, and the plays in History on this iPhone. If your server doesn't report plays, The Shelf stays empty.")
             }
             .themedRows(grouped: true)
             Section {

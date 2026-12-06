@@ -363,6 +363,23 @@ final class Library {
         }
     }
 
+    /// Albums never played (or, if chosen in Settings, not played for years),
+    /// from the whole album list and this iPhone's history.
+    func theShelfModel() -> LoadModel<[Album]> {
+        LoadModel { [catalog, history, settings] () async throws(SubsonicError) in
+            let all: [Album]
+            do {
+                all = try await catalog.albums()
+            } catch let failure as SubsonicError {
+                throw failure
+            } catch {
+                throw .network(.unknown)
+            }
+            let (years, entries) = await MainActor.run { (settings.settings.shelfYears, history.entries) }
+            return TheShelf.picks(from: all, localPlays: TheShelf.lastLocalPlays(entries), yearsAway: years, now: .now)
+        }
+    }
+
     func genresModel() -> LoadModel<[Genre]> {
         LoadModel { [client] () async throws(SubsonicError) in Genre.forBrowsing(try await client.genres()) }
     }

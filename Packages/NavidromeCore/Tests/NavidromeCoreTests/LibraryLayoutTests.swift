@@ -8,7 +8,7 @@ struct LibraryLayoutTests {
         // Carousels are shown too (they start collapsed, which the screen keeps).
         #expect(layout.shown == LibraryFeature.allCases)
         #expect(layout.groups == [
-            .carousel(.recentlyAdded), .carousel(.recentlyPlayed), .carousel(.spinItBack),
+            .carousel(.recentlyAdded), .carousel(.recentlyPlayed), .carousel(.spinItBack), .carousel(.theShelf),
             .mixes([.randomMix, .ratedShuffle, .spinTheDial]),
             .links([.artists, .albums, .playlists, .favorites, .genres, .radio, .downloads, .history, .wishlist]),
         ])
@@ -19,8 +19,9 @@ struct LibraryLayoutTests {
         layout.setShown(.recentlyAdded, true)
         layout.setShown(.recentlyPlayed, true)
         layout.setShown(.spinItBack, true)
-        #expect(layout.groups.prefix(4) == [
-            .carousel(.recentlyAdded), .carousel(.recentlyPlayed), .carousel(.spinItBack), .mixes([.randomMix, .ratedShuffle, .spinTheDial]),
+        layout.setShown(.theShelf, true)
+        #expect(layout.groups.prefix(5) == [
+            .carousel(.recentlyAdded), .carousel(.recentlyPlayed), .carousel(.spinItBack), .carousel(.theShelf), .mixes([.randomMix, .ratedShuffle, .spinTheDial]),
         ])
     }
 
@@ -69,12 +70,12 @@ struct LibraryLayoutTests {
         // History and Wishlist after Downloaded. New items arrive shown; a saved
         // choice for one (Recently Added here, Artists hidden) is kept.
         #expect(layout.entries.map(\.item) == [
-            .albums, .artists, .recentlyAdded, .recentlyPlayed, .spinItBack, .randomMix, .ratedShuffle, .spinTheDial,
+            .albums, .artists, .recentlyAdded, .recentlyPlayed, .spinItBack, .theShelf, .randomMix, .ratedShuffle, .spinTheDial,
             .playlists, .favorites, .genres, .radio, .downloads, .history, .wishlist,
         ])
         #expect(layout.entries.first?.isShown == true)
         #expect(layout.entries[1].isShown == false)
-        #expect(layout.entries.allSatisfy { [.recentlyPlayed, .spinItBack, .ratedShuffle, .spinTheDial, .favorites, .genres, .history, .wishlist].contains($0.item) ? $0.isShown : true })
+        #expect(layout.entries.allSatisfy { [.recentlyPlayed, .spinItBack, .theShelf, .ratedShuffle, .spinTheDial, .favorites, .genres, .history, .wishlist].contains($0.item) ? $0.isShown : true })
     }
 
     @Test func unreadableSavedLayoutFallsBackToTheDefault() throws {

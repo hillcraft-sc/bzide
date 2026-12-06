@@ -3,7 +3,7 @@ import Observation
 
 /// Something the Library screen can show.
 public enum LibraryFeature: String, CaseIterable, Codable, Sendable {
-    case recentlyAdded, recentlyPlayed, spinItBack, randomMix, ratedShuffle, spinTheDial
+    case recentlyAdded, recentlyPlayed, spinItBack, theShelf, randomMix, ratedShuffle, spinTheDial
     case artists, albums, playlists, favorites, genres, radio, downloads, history, wishlist
 
     public var title: String {
@@ -11,6 +11,7 @@ public enum LibraryFeature: String, CaseIterable, Codable, Sendable {
         case .recentlyAdded: "Recently Added"
         case .recentlyPlayed: "Recently Played"
         case .spinItBack: "Spin It Back"
+        case .theShelf: "The Shelf"
         case .randomMix: "Random Mix"
         case .ratedShuffle: "Mix My Cuts"
         case .spinTheDial: "Spin the Dial"
@@ -28,7 +29,7 @@ public enum LibraryFeature: String, CaseIterable, Codable, Sendable {
 
     /// A row of album covers (Recently Added, Recently Played, Spin It Back).
     public var isCarousel: Bool {
-        self == .recentlyAdded || self == .recentlyPlayed || self == .spinItBack
+        self == .recentlyAdded || self == .recentlyPlayed || self == .spinItBack || self == .theShelf
     }
 
     /// Shown until the user hides it. Carousels are on too, but start

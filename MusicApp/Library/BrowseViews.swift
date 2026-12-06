@@ -10,6 +10,7 @@ struct LibraryView: View {
     @State private var recentlyAdded: LoadModel<[Album]>
     @State private var recentlyPlayed: LoadModel<[Album]>
     @State private var spinItBack: LoadModel<[Album]>
+    @State private var theShelf: LoadModel<[Album]>
     @State private var isEditing = false
     /// Spin the Dial was tapped with Find Stations Online off.
     @State private var isAskingForStations = false
@@ -17,6 +18,7 @@ struct LibraryView: View {
     @AppStorage("recentlyAddedCollapsed") private var isRecentlyAddedCollapsed = true
     @AppStorage("recentlyPlayedCollapsed") private var isRecentlyPlayedCollapsed = true
     @AppStorage("spinItBackCollapsed") private var isSpinItBackCollapsed = true
+    @AppStorage("theShelfCollapsed") private var isTheShelfCollapsed = true
 
     init(model: AppModel, library: Library) {
         self.model = model
@@ -24,6 +26,7 @@ struct LibraryView: View {
         _recentlyAdded = State(initialValue: library.recentlyAddedModel())
         _recentlyPlayed = State(initialValue: library.recentlyPlayedModel())
         _spinItBack = State(initialValue: library.spinItBackModel())
+        _theShelf = State(initialValue: library.theShelfModel())
     }
 
     private var layout: LibraryLayout { model.libraryLayout.layout }
@@ -74,6 +77,10 @@ struct LibraryView: View {
         // one in Edit Library; they stay on screen meanwhile.
         .task(id: layout.shown) { await loadCarousels() }
         .refreshable { await loadCarousels() }
+        // The Shelf's years setting changes what it picks.
+        .task(id: library.settings.settings.shelfYears) {
+            if layout.shown.contains(.theShelf) { await theShelf.load() }
+        }
         .toolbar {
             ToolbarItem {
                 Button("Edit", systemImage: "rectangle.grid.1x3") { isEditing = true } // square.stack
@@ -130,6 +137,12 @@ struct LibraryView: View {
                 emptyText: "Rate or favorite some albums, and ones you haven't played in a while will appear here",
                 model: spinItBack, isCollapsed: $isSpinItBackCollapsed
             )
+        case .theShelf:
+            AlbumCarouselSection(
+                library: library, title: item.title, shows: "albums you own but haven't played",
+                emptyText: "Nothing on the shelf: every album has been played, or your server doesn't say what you've played",
+                model: theShelf, isCollapsed: $isTheShelfCollapsed
+            )
         default:
             AlbumCarouselSection(
                 library: library, title: item.title, shows: "the newest albums",
@@ -145,7 +158,8 @@ struct LibraryView: View {
         async let added: Void = shown.contains(.recentlyAdded) ? recentlyAdded.load() : ()
         async let played: Void = shown.contains(.recentlyPlayed) ? recentlyPlayed.load() : ()
         async let again: Void = shown.contains(.spinItBack) ? spinItBack.load() : ()
-        _ = await (added, played, again)
+        async let shelf: Void = shown.contains(.theShelf) ? theShelf.load() : ()
+        _ = await (added, played, again, shelf)
     }
 
     /// Random Mix, Mix My Cuts and Spin the Dial, in the order chosen, in one block.
@@ -269,6 +283,7 @@ extension LibraryFeature {
         case .recentlyAdded: "clock.badge"
         case .recentlyPlayed: "clock.arrow.trianglehead.counterclockwise.rotate.90"
         case .spinItBack: "arrow.uturn.backward.circle"
+        case .theShelf: "books.vertical"
         case .randomMix: "shuffle"
         case .ratedShuffle: "flame" // "hand.thumbsup" 
         case .spinTheDial: "dial.medium"
@@ -296,7 +311,7 @@ extension LibraryFeature {
         case .downloads: .downloads
         case .history: .history
         case .wishlist: .wishlist
-        case .recentlyAdded, .recentlyPlayed, .spinItBack, .randomMix, .ratedShuffle, .spinTheDial: nil
+        case .recentlyAdded, .recentlyPlayed, .spinItBack, .theShelf, .randomMix, .ratedShuffle, .spinTheDial: nil
         }
     }
 }

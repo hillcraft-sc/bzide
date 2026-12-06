@@ -89,3 +89,62 @@ struct AlbumCarouselTests {
         #expect(picks.count == SpinItBack.count)
     }
 }
+
+struct TheShelfTests {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+    private let day: TimeInterval = 24 * 60 * 60
+
+    private func album(_ id: String, artist: String? = nil, plays: Int? = nil, daysAgo: Double? = nil) -> Album {
+        var album = Album(id: id, name: id, artist: artist ?? id, artistID: artist ?? id)
+        album.details.playCount = plays
+        album.details.lastPlayed = daysAgo.map { now.addingTimeInterval(-$0 * day) }
+        return album
+    }
+
+    /// One played album, so the server counts as one that reports plays.
+    private var proof: Album { album("proof", plays: 3, daysAgo: 1) }
+
+    @Test func neverPlayedAlbumsAreOnTheShelf() {
+        let picks = TheShelf.picks(from: [proof, album("new"), album("zero", plays: 0), album("old", plays: 5, daysAgo: 900)], now: now)
+        #expect(Set(picks.map(\.id)) == ["new", "zero"])
+    }
+
+    @Test func yearsAddAlbumsNotPlayedForThatLong() {
+        let albums = [proof, album("new"), album("three-years", daysAgo: 3 * 365 + 30), album("one-year", daysAgo: 400)]
+        let picks = TheShelf.picks(from: albums, yearsAway: 2, now: now)
+        #expect(Set(picks.map(\.id)) == ["new", "three-years"])
+    }
+
+    @Test func playsFromThisPhoneCount() {
+        let local = ["new": now.addingTimeInterval(-day)]
+        let picks = TheShelf.picks(from: [proof, album("new"), album("other")], localPlays: local, yearsAway: 2, now: now)
+        #expect(picks.map(\.id) == ["other"])
+    }
+
+    @Test func aServerThatReportsNoPlaysGetsNothing() {
+        #expect(TheShelf.picks(from: [album("a"), album("b")], now: now).isEmpty)
+    }
+
+    @Test func atMostTwoPerArtistAndFifteenInAll() {
+        let same = (1...5).map { album("s-\($0)", artist: "Same") }
+        #expect(TheShelf.picks(from: [proof] + same, now: now).count == 2)
+        let many = (1...40).map { album("m-\($0)") }
+        #expect(TheShelf.picks(from: [proof] + many, now: now).count == TheShelf.count)
+    }
+
+    @Test func theSameAllDayAndDifferentTomorrow() {
+        let many = [proof] + (1...40).map { album("m-\($0)") }
+        let morning = TheShelf.picks(from: many, now: now).map(\.id)
+        let evening = TheShelf.picks(from: many, now: now.addingTimeInterval(3 * 60 * 60)).map(\.id)
+        let tomorrow = TheShelf.picks(from: many, now: now.addingTimeInterval(day)).map(\.id)
+        #expect(morning == evening)
+        #expect(morning != tomorrow)
+    }
+
+    @Test func historyGivesEachAlbumsLastPlay() {
+        let song = Song(id: "s", title: "S", albumID: "al-1")
+        let early = PlayHistoryEntry(song: song, playedAt: now.addingTimeInterval(-day))
+        let late = PlayHistoryEntry(song: song, playedAt: now)
+        #expect(TheShelf.lastLocalPlays([early, late]) == ["al-1": now])
+    }
+}
