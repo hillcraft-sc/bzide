@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Where the sidebar can go.
 enum Place: Hashable {
-    case albums, artists, favorites, genres, history
+    case home, albums, artists, favorites, genres, history
     case booksHome, allBooks, authors, series, downloadedBooks
     case playlist(String)
     case radio, downloads, wishlist
@@ -15,7 +15,7 @@ enum Place: Hashable {
 struct MacMainWindow: View {
     let model: AppModel
     let library: Library
-    @State private var place: Place? = .albums
+    @State private var place: Place? = .home
     @State private var searchText = ""
     @State private var isSearchPresented = false
     /// The player screen over the window, and the tab it last showed.
@@ -199,6 +199,7 @@ struct MacMainWindow: View {
     private var sidebar: some View {
         List(selection: $place) {
             Section("Library") {
+                Label("Home", systemImage: "house").tag(Place.home)
                 Label("Albums", systemImage: "square.stack").tag(Place.albums)
                 Label("Artists", systemImage: "music.mic").tag(Place.artists)
                 Label("Favorites", systemImage: "heart").tag(Place.favorites)
@@ -303,7 +304,8 @@ struct MacMainWindow: View {
         if !searchText.isEmpty {
             MacSearchResults(library: library, query: searchText, books: MacBookContext(model: model))
         } else {
-            switch place ?? .albums {
+            switch place ?? .home {
+            case .home: MacHome(model: model, library: library) { place = $0 }
             case .albums: MacAlbumGrid(library: library)
             case .artists: MacArtists(library: library)
             case .favorites: MacFavorites(library: library)
