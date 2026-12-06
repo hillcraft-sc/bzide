@@ -42,6 +42,7 @@ private struct GeneralPane: View {
     let model: AppModel
     @Bindable private var settings: StreamingSettingsModel
     @Bindable private var history: PlayHistory
+    @Bindable private var profile: ProfileModel
     @State private var isConfirmingSignOut = false
     @State private var isConfirmingRestore = false
 
@@ -49,10 +50,12 @@ private struct GeneralPane: View {
         self.model = model
         settings = library.settings
         history = library.history
+        profile = library.profile
     }
 
     var body: some View {
         Form {
+            MacProfileSection(profile: profile)
             Section("Account") {
                 if let account = model.account {
                     LabeledContent("Server", value: account.server)
