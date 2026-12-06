@@ -4,6 +4,7 @@ import SwiftUI
 /// Where the sidebar can go.
 private enum Place: Hashable {
     case albums, artists, favorites, genres, history
+    case booksHome, allBooks, authors, series, downloadedBooks
     case playlist(String)
     case radio, downloads, wishlist
 }
@@ -19,6 +20,9 @@ struct MacMainWindow: View {
     /// The player screen over the window, and the tab it last showed.
     @State private var playerScreen: PlayerTab?
     @State private var lastTab: PlayerTab = .lyrics
+    @State private var isBookPlayerOpen = false
+
+    private var isBookActive: Bool { model.activePlayback?.source == .book && model.books.book != nil }
     @State private var path = NavigationPath()
     @State private var isAskingForStations = false
     @State private var renaming: Playlist?
@@ -42,17 +46,37 @@ struct MacMainWindow: View {
                 page
                     .navigationDestination(for: String.self) { MacAlbumPage(library: library, albumID: $0) }
                     .navigationDestination(for: ArtistRoute.self) { MacArtistPage(library: library, artistID: $0.id) }
+                    .navigationDestination(for: BookRoute.self) { route in
+                        if let books = MacBookContext(model: model) { MacBookPage(context: books, summary: route.summary) }
+                    }
+                    .navigationDestination(for: AuthorRoute.self) { route in
+                        if let books = MacBookContext(model: model) {
+                            MacAllBooks(context: books, title: route.name, filter: .author(route.id), sort: .title)
+                        }
+                    }
+                    .navigationDestination(for: SeriesRoute.self) { route in
+                        if let books = MacBookContext(model: model) {
+                            MacAllBooks(context: books, title: route.name, filter: .series(route.id), sort: .sequence)
+                        }
+                    }
             }
             .id(place)
             .environment(\.macNavigator, MacNavigator(album: { go(to: $0) }, artist: { go(to: ArtistRoute(id: $0)) }))
         }
         .searchable(text: $searchText, isPresented: $isSearchPresented, placement: .sidebar, prompt: "Search")
-        MacPlayerBar(model: model, library: library, playerScreen: $playerScreen, lastTab: lastTab)
-            .environment(\.macNavigator, MacNavigator(album: { go(to: $0) }, artist: { go(to: ArtistRoute(id: $0)) }))
+        if isBookActive {
+            MacBookBar(model: model, isPlayerOpen: $isBookPlayerOpen)
+        } else {
+            MacPlayerBar(model: model, library: library, playerScreen: $playerScreen, lastTab: lastTab)
+                .environment(\.macNavigator, MacNavigator(album: { go(to: $0) }, artist: { go(to: ArtistRoute(id: $0)) }))
         }
-        .toolbar(playerScreen == nil ? .automatic : .hidden, for: .windowToolbar)
+        }
+        .toolbar(playerScreen == nil && !isBookPlayerOpen ? .automatic : .hidden, for: .windowToolbar)
         .overlay {
-            if playerScreen != nil {
+            if isBookPlayerOpen && isBookActive {
+                MacBookPlayerScreen(model: model, isOpen: $isBookPlayerOpen)
+                    .transition(.opacity)
+            } else if playerScreen != nil {
                 MacPlayerScreen(model: model, library: library, tab: $playerScreen)
                     .transition(.opacity)
             }
@@ -166,6 +190,17 @@ struct MacMainWindow: View {
                 Label("Downloads", systemImage: "arrow.down.circle").tag(Place.downloads)
                 Label("Wishlist", systemImage: "star.square.on.square").tag(Place.wishlist)
             }
+            if model.audiobooks.isConnected {
+                Section("Audiobooks") {
+                    Label("Listen Now", systemImage: "headphones").tag(Place.booksHome)
+                    Label("All Books", systemImage: "books.vertical").tag(Place.allBooks)
+                    Label("Authors", systemImage: "person.2").tag(Place.authors)
+                    Label("Series", systemImage: "rectangle.stack").tag(Place.series)
+                    if !model.bookDownloads.books.isEmpty {
+                        Label("Downloaded Books", systemImage: "arrow.down.circle").tag(Place.downloadedBooks)
+                    }
+                }
+            }
             Section {
                 ForEach(playlists) { playlist in
                     Label(playlist.name.isEmpty ? "Untitled" : playlist.name, systemImage: "music.note.list")
@@ -197,6 +232,20 @@ struct MacMainWindow: View {
         }
     }
 
+    @ViewBuilder private var booksPage: some View {
+        if let books = MacBookContext(model: model) {
+            switch place {
+            case .allBooks: MacAllBooks(context: books)
+            case .authors: MacAuthors(context: books)
+            case .series: MacSeries(context: books)
+            case .downloadedBooks: MacDownloadedBooks(context: books)
+            default: MacBooksHome(context: books)
+            }
+        } else {
+            ProgressView().task { try? await model.audiobooks.refreshLibraries() }
+        }
+    }
+
     /// A button that starts a mix playing, rather than a place to go.
     private func mixButton(_ title: String, _ symbol: String, isBusy: Bool, action: @escaping () async -> Void) -> some View {
         Button {
@@ -223,6 +272,7 @@ struct MacMainWindow: View {
             case .playlist(let id): MacPlaylistPage(library: library, playlistID: id).id(id)
             case .genres: MacGenres(library: library)
             case .history: MacRecentlyPlayed(library: library)
+            case .booksHome, .allBooks, .authors, .series, .downloadedBooks: booksPage
             case .radio: MacRadio(library: library)
             case .downloads: MacDownloads(library: library)
             case .wishlist: MacWishlist(library: library)
