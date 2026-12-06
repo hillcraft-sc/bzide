@@ -62,7 +62,8 @@ final class AppModel {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         return AudiobookEngine(
             player: system.player, audioSession: system.session, server: audiobooks.server,
-            store: BookProgressStore(fileURL: file), nowPlaying: system.nowPlaying, clientVersion: version
+            store: BookProgressStore(fileURL: file), nowPlaying: system.nowPlaying, clientVersion: version,
+            network: system.network
         )
     }()
     /// Books saved on the device. Made with the engine, which plays from them.

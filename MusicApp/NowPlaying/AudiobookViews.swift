@@ -139,6 +139,9 @@ struct BookNowPlayingView: View {
             if let authors = engine.book?.authors, !authors.isEmpty {
                 Text(authors.joined(separator: ", ")).font(.subheadline).foregroundStyle(.secondary)
             }
+            if engine.isReconnecting {
+                Text("Reconnecting…").font(.footnote).foregroundStyle(.secondary)
+            }
             if let failure = engine.failure {
                 Text(failure).font(.footnote).foregroundStyle(.red)
             }

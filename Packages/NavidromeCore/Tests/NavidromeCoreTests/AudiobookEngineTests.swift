@@ -11,6 +11,8 @@ struct AudiobookEngineTests {
     let store: BookProgressStore
     let defaults: UserDefaults
     let engine: AudiobookEngine
+    let scheduler = FakeScheduler()
+    let network = FakeNetworkMonitor()
     let clock = Box(Date(timeIntervalSince1970: 1_800_000_000))
 
     /// A mutable value the engine's clock reads.
@@ -24,7 +26,7 @@ struct AudiobookEngineTests {
         let clock = clock
         engine = AudiobookEngine(
             player: player, audioSession: session, server: server, store: store, nowPlaying: nowPlaying, defaults: defaults,
-            clientVersion: "1.2", now: { clock.value }
+            clientVersion: "1.2", now: { clock.value }, scheduler: scheduler, network: network
         )
         engine.attach()
     }
@@ -113,6 +115,153 @@ struct AudiobookEngineTests {
         let second = player.setItemsCalls.last?.items.first
         #expect(second?.url == local)
         #expect(second?.headers.isEmpty == true)
+    }
+
+    // MARK: Network recovery
+
+    /// The entry the player is playing now.
+    func currentEntry() -> QueueEntry.ID? { player.setItemsCalls.last?.items.first?.entryID }
+
+    @Test func aFileThatFailsWhileListeningIsRetriedAtTheSamePlace() async throws {
+        engine.open(threeFileBook())
+        await startPlaying()
+        listen(seconds: 30, from: 0)
+        let entry = try #require(currentEntry())
+        player.report(.itemFailed(entry, message: "The network connection was lost."))
+        #expect(engine.isReconnecting)
+        #expect(engine.isPlaying)
+        #expect(scheduler.pendingDelays == [.seconds(1)])
+        let loads = player.setItemsCalls.count
+        scheduler.fireNext()
+        #expect(!engine.isReconnecting)
+        #expect(player.setItemsCalls.count == loads + 1)
+        #expect(player.setItemsCalls.last?.startPosition == 30)
+        #expect(player.isPlaying)
+        #expect(engine.failure == nil)
+    }
+
+    @Test func retriesWaitLongerThenGiveUpWithAMessage() async throws {
+        engine.open(threeFileBook())
+        await startPlaying()
+        for expected in [Duration.seconds(1), .seconds(2), .seconds(4)] {
+            player.report(.itemFailed(try #require(currentEntry()), message: "Lost"))
+            #expect(scheduler.pendingDelays == [expected])
+            scheduler.fireNext()
+        }
+        player.report(.itemFailed(try #require(currentEntry()), message: "Lost"))
+        #expect(!engine.isReconnecting)
+        #expect(!engine.isPlaying)
+        #expect(engine.failure == "Lost")
+        #expect(scheduler.pendingDelays.isEmpty)
+    }
+
+    @Test func theNetworkReturningRetriesAtOnce() async throws {
+        engine.open(threeFileBook())
+        await startPlaying()
+        listen(seconds: 5, from: 0)
+        player.report(.itemFailed(try #require(currentEntry()), message: "Lost"))
+        let loads = player.setItemsCalls.count
+        network.becomeAvailable()
+        #expect(player.setItemsCalls.count == loads + 1)
+        #expect(!engine.isReconnecting)
+        #expect(scheduler.pendingDelays.isEmpty)
+    }
+
+    @Test func afterGivingUpTheNetworkReturningPlaysAgainFromTheSamePlace() async throws {
+        engine.open(threeFileBook())
+        await startPlaying()
+        listen(seconds: 20, from: 0)
+        for _ in 0..<3 {
+            player.report(.itemFailed(try #require(currentEntry()), message: "Lost"))
+            scheduler.fireNext()
+        }
+        player.report(.itemFailed(try #require(currentEntry()), message: "Lost"))
+        #expect(engine.failure != nil)
+        network.becomeAvailable()
+        await engine.settle()
+        #expect(engine.failure == nil)
+        #expect(engine.isPlaying)
+        #expect(player.setItemsCalls.last?.startPosition == 20)
+    }
+
+    @Test func pausingWhileReconnectingStopsTheRetries() async throws {
+        engine.open(threeFileBook())
+        await startPlaying()
+        player.report(.itemFailed(try #require(currentEntry()), message: "Lost"))
+        engine.pause()
+        #expect(!engine.isReconnecting)
+        #expect(scheduler.pendingDelays.isEmpty)
+        let loads = player.setItemsCalls.count
+        network.becomeAvailable()
+        #expect(player.setItemsCalls.count == loads)
+        #expect(!engine.isPlaying)
+    }
+
+    @Test func aFailureWhileNotListeningJustShowsTheMessage() async throws {
+        engine.open(threeFileBook())
+        await startPlaying()
+        let entry = try #require(currentEntry())
+        engine.pause()
+        player.report(.itemFailed(entry, message: "Lost"))
+        #expect(engine.failure == "Lost")
+        #expect(scheduler.pendingDelays.isEmpty)
+    }
+
+    @Test func aStallThatDoesntClearIsReloadedAfterTheGracePeriod() async throws {
+        engine.open(threeFileBook())
+        await startPlaying()
+        let entry = try #require(currentEntry())
+        player.report(.statusChanged(.buffering))
+        player.report(.stalled(entry))
+        #expect(scheduler.pendingDelays == [.seconds(10)])
+        scheduler.fireNext()
+        #expect(engine.isReconnecting)
+        #expect(scheduler.pendingDelays == [.seconds(1)])
+    }
+
+    @Test func aStallThatClearsItselfIsLeftAlone() async throws {
+        engine.open(threeFileBook())
+        await startPlaying()
+        player.report(.statusChanged(.buffering))
+        player.report(.stalled(try #require(currentEntry())))
+        player.report(.statusChanged(.playing))
+        scheduler.fireNext()
+        #expect(!engine.isReconnecting)
+        #expect(scheduler.pendingDelays.isEmpty)
+    }
+
+    @Test func aFailedNextFileIsReplacedWhileTheCurrentOnePlays() async throws {
+        engine.open(threeFileBook())
+        await startPlaying()
+        let second = try #require(player.setItemsCalls.last?.items.last?.entryID)
+        player.report(.itemFailed(second, message: "Lost"))
+        #expect(!engine.isReconnecting)
+        #expect(scheduler.pendingDelays == [.seconds(1)])
+        scheduler.fireNext()
+        #expect(player.replacedUpcoming.count == 1)
+        #expect(player.replacedUpcoming.first?.url.path == "/api/items/book-1/file/1")
+    }
+
+    @Test func aFailureFromAnOldLoadIsIgnored() async throws {
+        engine.open(threeFileBook())
+        await startPlaying()
+        let old = try #require(currentEntry())
+        engine.seek(to: 250)
+        await engine.settle()
+        player.report(.itemFailed(old, message: "Lost"))
+        #expect(!engine.isReconnecting)
+        #expect(engine.failure == nil)
+    }
+
+    @Test func sustainedPlaybackAfterARetryRestoresTheRetryBudget() async throws {
+        engine.open(threeFileBook())
+        await startPlaying()
+        player.report(.itemFailed(try #require(currentEntry()), message: "Lost"))
+        scheduler.fireNext()
+        listen(seconds: 12, from: 0)
+        player.report(.itemFailed(try #require(currentEntry()), message: "Lost"))
+        // Back to the first, shortest wait.
+        #expect(scheduler.pendingDelays == [.seconds(1)])
     }
 
     // MARK: Sleep timer
@@ -529,9 +678,13 @@ struct AudiobookEngineTests {
         #expect(player.setItemsCalls.last?.startPosition == 7)
     }
 
-    @Test func aPlayerFailureStopsWithAMessage() async {
+    @Test func aPlayerFailureStopsWithAMessageOnceTheRetriesRunOut() async {
         engine.open(threeFileBook())
         await startPlaying()
+        for _ in 0..<3 {
+            player.report(.itemFailed(player.loaded[0].entryID, message: "Not allowed"))
+            scheduler.fireNext()
+        }
         player.report(.itemFailed(player.loaded[0].entryID, message: "Not allowed"))
         #expect(engine.failure == "Not allowed")
         #expect(engine.status == .paused)

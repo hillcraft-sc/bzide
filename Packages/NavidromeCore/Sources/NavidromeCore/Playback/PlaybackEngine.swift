@@ -790,6 +790,8 @@ public final class PlaybackEngine {
         player.onEvent = { [weak self] event in self?.handle(event) }
         session.onEvent = { [weak self] event in self?.handle(event) }
         nowPlaying.onCommand = { [weak self] command in self?.handle(command) }
+        // The audiobook engine may have taken the network callback.
+        network.onNetworkAvailable = { [weak self] in self?.networkBecameAvailable() }
         hasPublishedNowPlaying = false
         publishNowPlaying()
     }

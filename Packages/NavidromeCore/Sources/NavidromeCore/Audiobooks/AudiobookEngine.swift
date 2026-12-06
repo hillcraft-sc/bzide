@@ -23,6 +23,8 @@ public final class AudiobookEngine {
     public private(set) var position: TimeInterval = 0
     /// Why the last play attempt failed, until the next one.
     public private(set) var failure: String?
+    /// The stream dropped and the engine is waiting to try again.
+    public private(set) var isReconnecting = false
 
     /// 0.5 to 3, 1 is normal. Kept across books and launches.
     public var rate: Float {
@@ -62,7 +64,7 @@ public final class AudiobookEngine {
         get { player.volume }
         set { player.volume = newValue }
     }
-    public var isPlaying: Bool { status == .playing || isActivating }
+    public var isPlaying: Bool { status == .playing || isActivating || isReconnecting }
 
     /// The chapter `position` is in (the last one once past its end).
     public var currentChapter: BookChapter? {
@@ -82,6 +84,20 @@ public final class AudiobookEngine {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let clientVersion: String
     @ObservationIgnored private let now: @MainActor () -> Date
+    @ObservationIgnored private let scheduler: any Scheduling
+    @ObservationIgnored private let network: (any NetworkMonitoring)?
+    @ObservationIgnored private let recoveryPolicy: RecoveryPolicy
+
+    // Network recovery, as for music: a failed or stalled stream is retried
+    // at the same place a few times, and again when the network returns.
+    @ObservationIgnored private var recoveryAttempts = 0
+    @ObservationIgnored private var pendingRecovery: ScheduledAction?
+    @ObservationIgnored private var stallCheck: ScheduledAction?
+    @ObservationIgnored private var lastRetryPosition: TimeInterval = 0
+    /// The retries ran out while the listener was listening.
+    @ObservationIgnored private var retryWhenNetworkReturns = false
+    @ObservationIgnored private var pendingNextRebuild: ScheduledAction?
+    @ObservationIgnored private var nextRebuildAttempts = 0
 
     /// Which file each loaded player item plays (index into `book.tracks`).
     @ObservationIgnored private var trackOfEntry: [QueueEntry.ID: Int] = [:]
@@ -123,7 +139,10 @@ public final class AudiobookEngine {
         nowPlaying: (any NowPlayingControlling)? = nil,
         defaults: UserDefaults = .standard,
         clientVersion: String,
-        now: @escaping @MainActor () -> Date = { Date() }
+        now: @escaping @MainActor () -> Date = { Date() },
+        scheduler: any Scheduling = TaskScheduler(),
+        network: (any NetworkMonitoring)? = nil,
+        recoveryPolicy: RecoveryPolicy = RecoveryPolicy()
     ) {
         self.player = player
         self.audioSession = audioSession
@@ -133,6 +152,9 @@ public final class AudiobookEngine {
         self.defaults = defaults
         self.clientVersion = clientVersion
         self.now = now
+        self.scheduler = scheduler
+        self.network = network
+        self.recoveryPolicy = recoveryPolicy
         let savedRate = defaults.object(forKey: Self.rateKey) as? Float ?? 1
         rate = min(max(savedRate, Self.rateRange.lowerBound), Self.rateRange.upperBound)
         skipBackInterval = defaults.object(forKey: Self.skipBackKey) as? Double ?? 15
@@ -146,6 +168,7 @@ public final class AudiobookEngine {
         player.onEvent = { [weak self] event in self?.handle(event) }
         audioSession.onEvent = { [weak self] event in self?.handle(event) }
         nowPlaying?.onCommand = { [weak self] command in self?.handle(command) }
+        network?.onNetworkAvailable = { [weak self] in self?.networkBecameAvailable() }
         player.rate = rate
         lastNowPlaying = nil
         publishNowPlaying()
@@ -155,6 +178,7 @@ public final class AudiobookEngine {
     /// loads the player afresh the next time the book plays. The book stays open.
     public func yieldPlayback() {
         pause()
+        retryWhenNetworkReturns = false
         isLoaded = false
         resumeAfterInterruption = false
         isAttached = false
@@ -188,6 +212,8 @@ public final class AudiobookEngine {
 
     private func letGoOfCurrentBook() {
         guard let book else { return }
+        cancelRecovery()
+        retryWhenNetworkReturns = false
         cancelActivation()
         status = .paused
         if isLoaded {
@@ -225,6 +251,7 @@ public final class AudiobookEngine {
             isLoaded = false
         }
         failure = nil
+        cancelRecovery()
         activationRequest += 1
         let request = activationRequest
         isActivating = true
@@ -253,6 +280,8 @@ public final class AudiobookEngine {
 
     public func pause() {
         cancelActivation()
+        cancelRecovery()
+        retryWhenNetworkReturns = false
         // Status first: the player's own "paused" report must find us paused
         // already, or the listening is reported twice.
         let wasPlaying = status == .playing
@@ -263,7 +292,7 @@ public final class AudiobookEngine {
     }
 
     public func togglePlayPause() {
-        if status == .playing || isActivating { pause() } else { play() }
+        if status == .playing || isActivating || isReconnecting { pause() } else { play() }
     }
 
     /// Moves to `time` seconds from the start of the book.
@@ -277,6 +306,7 @@ public final class AudiobookEngine {
                 player.seek(to: target - book.tracks[index].startOffset)
             } else {
                 let wasActive = status == .playing || status == .buffering
+                cancelRecovery()
                 load(at: target)
                 if wasActive { player.play() }
             }
@@ -355,6 +385,7 @@ public final class AudiobookEngine {
 
     private func fail(_ message: String) {
         Self.logger.error("Couldn't play: \(message, privacy: .public)")
+        cancelRecovery()
         cancelActivation()
         status = .paused
         player.pause()
@@ -374,6 +405,9 @@ public final class AudiobookEngine {
         switch event {
         case .currentItemChanged(let entry):
             guard let entry, let index = trackOfEntry[entry], let book else { return }
+            // A new file: its own recovery budget.
+            cancelRecovery()
+            nextRebuildAttempts = 0
             currentTrack = index
             position = max(position, book.tracks[index].startOffset)
             if index == lastQueuedTrack, index + 1 < book.tracks.count, let next = makeItem(for: index + 1) {
@@ -391,23 +425,123 @@ public final class AudiobookEngine {
                 listenedSinceSyncAttempt += real
             }
             position = newPosition
+            if recoveryAttempts > 0, position - lastRetryPosition >= recoveryPolicy.playbackNeededToReset {
+                recoveryAttempts = 0
+            }
             if abs(position - lastSavedPosition) >= Self.saveInterval { saveLocal(force: true) }
             if listenedSinceSyncAttempt >= Self.syncInterval { reportToServer(closing: false) }
             if currentChapter?.id != publishedChapterID { publishNowPlaying() }
         case .statusChanged(let newStatus):
             // The player reports "paused" while the audio session is being claimed.
             if isActivating && newStatus == .paused { return }
+            // Until the retry runs, the dropped stream's reports are stale.
+            if isReconnecting { return }
             if newStatus != .playing, status == .playing { endListening() }
             status = newStatus
             if newStatus == .playing { beginListening() }
             publishNowPlaying()
         case .reachedEnd:
             finishBook()
-        case .itemFailed(_, let message):
-            fail(message)
-        case .durationKnown, .stalled, .streamTitle:
+        case .itemFailed(let entry, let message):
+            guard let index = trackOfEntry[entry] else { return }
+            if index == currentTrack {
+                Self.logger.error("Current file failed: \(message, privacy: .public)")
+                currentFileFailed(message)
+            } else if index == lastQueuedTrack {
+                Self.logger.error("Next file failed: \(message, privacy: .public)")
+                scheduleNextRebuild(trackIndex: index)
+            }
+        case .stalled(let entry):
+            guard trackOfEntry[entry] == currentTrack else { return }
+            scheduleStallCheck()
+        case .durationKnown, .streamTitle:
             break
         }
+    }
+
+    // MARK: - Recovery
+
+    private var isListening: Bool { status != .paused || isActivating }
+
+    private func currentFileFailed(_ message: String) {
+        stallCheck?.cancel()
+        stallCheck = nil
+        isLoaded = false
+        guard isListening else {
+            // Nobody is listening: show it, and play tries again.
+            fail(message)
+            return
+        }
+        guard recoveryAttempts < recoveryPolicy.retryDelays.count else {
+            Self.logger.error("Giving up after \(self.recoveryAttempts) retries")
+            fail(message)
+            retryWhenNetworkReturns = true
+            return
+        }
+        isReconnecting = true
+        status = .buffering
+        let delay = recoveryPolicy.retryDelays[recoveryAttempts]
+        recoveryAttempts += 1
+        pendingRecovery?.cancel()
+        pendingRecovery = scheduler.schedule(after: delay) { [weak self] in self?.retryCurrentFile() }
+        publishNowPlaying()
+    }
+
+    /// Loads the file again at the last known place.
+    private func retryCurrentFile() {
+        pendingRecovery = nil
+        isReconnecting = false
+        lastRetryPosition = position
+        load(at: position)
+        guard isLoaded else { return }
+        player.play()
+        publishNowPlaying()
+    }
+
+    /// A stalled player usually recovers by itself; reload only if it doesn't.
+    private func scheduleStallCheck() {
+        guard isListening, stallCheck == nil else { return }
+        stallCheck = scheduler.schedule(after: recoveryPolicy.stallGracePeriod) { [weak self] in
+            guard let self else { return }
+            stallCheck = nil
+            guard status != .playing, isListening else { return }
+            currentFileFailed("Playback stalled")
+        }
+    }
+
+    private func scheduleNextRebuild(trackIndex: Int) {
+        guard pendingNextRebuild == nil, nextRebuildAttempts < recoveryPolicy.retryDelays.count else { return }
+        let delay = recoveryPolicy.retryDelays[nextRebuildAttempts]
+        nextRebuildAttempts += 1
+        pendingNextRebuild = scheduler.schedule(after: delay) { [weak self] in
+            guard let self else { return }
+            pendingNextRebuild = nil
+            // Only if that file is still the next one and the player still has the book.
+            guard isLoaded, lastQueuedTrack == trackIndex, currentTrack == trackIndex - 1,
+                  let item = makeItem(for: trackIndex) else { return }
+            player.replaceUpcoming(with: item)
+        }
+    }
+
+    private func networkBecameAvailable() {
+        if isReconnecting {
+            pendingRecovery?.cancel()
+            retryCurrentFile()
+        } else if retryWhenNetworkReturns, failure != nil {
+            retryWhenNetworkReturns = false
+            recoveryAttempts = 0
+            play()
+        }
+    }
+
+    private func cancelRecovery() {
+        pendingRecovery?.cancel()
+        pendingRecovery = nil
+        stallCheck?.cancel()
+        stallCheck = nil
+        pendingNextRebuild?.cancel()
+        pendingNextRebuild = nil
+        isReconnecting = false
     }
 
     private func finishBook() {
