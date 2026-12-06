@@ -118,6 +118,15 @@ struct MacLibraryView: View {
             .id(selection)
         }
         .safeAreaInset(edge: .bottom) { MacPlayerBar(engine: engine) }
+        // The space bar plays and pauses wherever focus is in the library. A
+        // menu shortcut with no modifier loses to the list that has focus, which
+        // uses space itself, so it's handled here as the key travels up.
+        .focusable()
+        .focusEffectDisabled()
+        .onKeyPress(.space) {
+            engine.togglePlayPause()
+            return .handled
+        }
     }
 }
 

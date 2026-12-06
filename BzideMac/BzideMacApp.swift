@@ -24,8 +24,10 @@ struct PlaybackCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Playback") {
+            // Space is handled by the library window (see `MacLibraryView`); a
+            // menu shortcut without a modifier doesn't fire while a list has focus.
             Button("Play/Pause") { model.engine?.togglePlayPause() }
-                .keyboardShortcut(.space, modifiers: [])
+                .keyboardShortcut("p", modifiers: .command)
             Button("Next") { model.engine?.next() }
                 .keyboardShortcut(.rightArrow, modifiers: .command)
             Button("Previous") { model.engine?.previous() }

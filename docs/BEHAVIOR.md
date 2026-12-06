@@ -988,7 +988,7 @@ Run on a physical iPhone. Each line is one check; note failures in `docs/ISSUES.
 - [ ] Artists > an artist > an album: double-click a song plays the album from there; Play and Shuffle in the toolbar work.
 - [ ] Newest, Recently Played, Random and Favorites list albums that open and play.
 - [ ] The player bar shows the song, previous, play/pause, next and a position slider that seeks.
-- [ ] The space bar, ⌘→ and ⌘← (Playback menu) pause, skip and go back.
+- [ ] The space bar (anywhere in the library window, including with the sidebar or a list selected), ⌘P, ⌘→ and ⌘← (Playback menu) pause, skip and go back.
 - [ ] The keyboard's media keys and Control Center's Now Playing show the song and control it, including scrubbing.
 - [ ] Gapless: an album plays through its tracks with no gap. Quit and reopen: the queue comes back where it was.
 - [ ] Switching the output to other speakers or headphones keeps playing on the new output (a Mac gives the app no "pause on unplug" hint).
