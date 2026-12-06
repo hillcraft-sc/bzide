@@ -127,6 +127,7 @@ struct MacPlayerScreen: View {
             }
             MacScrubber(engine: engine)
             transport
+            MacVolumeSlider(model: model, ink: .white.opacity(0.7)).frame(maxWidth: .infinity)
             if song.isLive { MacLiveRadioTools(library: library, song: song) }
             Spacer(minLength: 0)
         }

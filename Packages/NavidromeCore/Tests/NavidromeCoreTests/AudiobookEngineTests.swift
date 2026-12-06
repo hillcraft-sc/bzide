@@ -304,6 +304,12 @@ struct AudiobookEngineTests {
 
         target.outputVolume = 0.4
         #expect(player.volume == 0.4)
+        // The listener's own level multiplies with a fade, and a fade back to 1 keeps it.
+        engine.userVolume = 0.5
+        #expect(abs(player.volume - 0.2) < 0.0001)
+        target.outputVolume = 1
+        #expect(player.volume == 0.5)
+        engine.userVolume = 1
         target.pause()
         #expect(!engine.isPlaying)
     }

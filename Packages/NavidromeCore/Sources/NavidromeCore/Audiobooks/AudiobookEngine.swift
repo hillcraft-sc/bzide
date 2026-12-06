@@ -61,8 +61,23 @@ public final class AudiobookEngine {
     public var duration: TimeInterval { book?.duration ?? 0 }
     /// 0...1, 1 normal: lowered to fade out (the sleep timer).
     public var outputVolume: Float {
-        get { player.volume }
-        set { player.volume = newValue }
+        get { fadeVolume }
+        set {
+            fadeVolume = newValue
+            applyVolume()
+        }
+    }
+
+    /// The listener's own level for this app, 0...1 (the Mac's volume slider),
+    /// multiplied with the fade so a sleep timer's fade never undoes it.
+    public var userVolume: Float = 1 {
+        didSet { applyVolume() }
+    }
+
+    @ObservationIgnored private var fadeVolume: Float = 1
+
+    private func applyVolume() {
+        player.volume = fadeVolume * min(max(userVolume, 0), 1)
     }
     public var isPlaying: Bool { status == .playing || isActivating || isReconnecting }
 

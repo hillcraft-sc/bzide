@@ -35,7 +35,7 @@ struct MacBookBar: View {
             .labelStyle(.iconOnly)
             .buttonStyle(.plain)
             .font(.title3)
-            .frame(width: 230)
+            .frame(width: 340, alignment: .leading)
 
             HStack(spacing: 10) {
                 Button { isPlayerOpen = true } label: {
@@ -57,12 +57,13 @@ struct MacBookBar: View {
             .frame(maxWidth: .infinity)
 
             HStack(spacing: 16) {
+                MacVolumeSlider(model: model)
                 MacSpeedMenu(engine: engine)
                 Button("Player", systemImage: "list.bullet") { isPlayerOpen = true }
                     .labelStyle(.iconOnly).buttonStyle(.plain).font(.title3).help("Chapters and Bookmarks")
                 MacAirPlayPicker().frame(width: 24, height: 24).help("AirPlay")
             }
-            .frame(width: 230, alignment: .trailing)
+            .frame(width: 340, alignment: .trailing)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
@@ -256,6 +257,7 @@ struct MacBookPlayerScreen: View {
                 Button("Next Chapter", systemImage: "forward.end.fill") { engine.nextChapter() }
             }
             .labelStyle(.iconOnly).buttonStyle(.plain).font(.title3)
+            MacVolumeSlider(model: model, ink: .white.opacity(0.7)).frame(maxWidth: .infinity)
             Spacer(minLength: 0)
         }
     }

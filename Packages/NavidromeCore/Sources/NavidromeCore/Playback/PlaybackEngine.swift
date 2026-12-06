@@ -422,8 +422,24 @@ public final class PlaybackEngine {
     /// The player's volume on top of the system's, 0...1. Only for fades
     /// (the sleep timer); 1 is normal.
     public var outputVolume: Float {
-        get { player.volume }
-        set { player.volume = newValue }
+        get { fadeVolume }
+        set {
+            fadeVolume = newValue
+            applyVolume()
+        }
+    }
+
+    /// The listener's own level for this app, 0...1 (the Mac's volume slider).
+    /// Multiplied with the fade, so a sleep timer fading out and coming back to
+    /// normal never undoes it.
+    public var userVolume: Float = 1 {
+        didSet { applyVolume() }
+    }
+
+    @ObservationIgnored private var fadeVolume: Float = 1
+
+    private func applyVolume() {
+        player.volume = fadeVolume * min(max(userVolume, 0), 1)
     }
 
     public func seek(to target: TimeInterval) {

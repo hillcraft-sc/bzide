@@ -336,9 +336,9 @@ struct MacPlayerBar: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            transport.frame(width: 230)
+            transport.frame(width: 340, alignment: .leading)
             nowPlaying.frame(maxWidth: .infinity)
-            tools.frame(width: 230, alignment: .trailing)
+            tools.frame(width: 340, alignment: .trailing)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
@@ -431,6 +431,7 @@ struct MacPlayerBar: View {
 
     private var tools: some View {
         HStack(spacing: 16) {
+            MacVolumeSlider(model: model)
             if let song = engine.queue.current?.song {
                 MacMoreMenu(model: model, library: library, song: song)
             }
