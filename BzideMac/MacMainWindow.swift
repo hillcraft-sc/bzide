@@ -26,6 +26,8 @@ struct MacMainWindow: View {
     private var isBookActive: Bool { model.activePlayback?.source == .book && model.books.book != nil }
     @State private var path = NavigationPath()
     @State private var isAskingForStations = false
+    @State private var columns = NavigationSplitViewVisibility.automatic
+    @State private var columnsBeforePlayer = NavigationSplitViewVisibility.automatic
     @State private var renaming: Playlist?
     @State private var renameText = ""
     @State private var deleting: Playlist?
@@ -40,7 +42,7 @@ struct MacMainWindow: View {
 
     var body: some View {
         VStack(spacing: 0) {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             sidebar.navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
         } detail: {
             NavigationStack(path: $path) {
@@ -73,6 +75,9 @@ struct MacMainWindow: View {
         }
         }
         .toolbar(playerScreen == nil && !isBookPlayerOpen ? .automatic : .hidden, for: .windowToolbar)
+        // Nothing under the player screen takes clicks or the pointer (the sidebar's
+        // search field would turn the cursor into a text cursor over the close button).
+        .allowsHitTesting(playerScreen == nil && !isBookPlayerOpen)
         .overlay {
             if isBookPlayerOpen && isBookActive {
                 MacBookPlayerScreen(model: model, isOpen: $isBookPlayerOpen)
@@ -84,6 +89,15 @@ struct MacMainWindow: View {
         }
         .animation(.easeInOut(duration: 0.25), value: playerScreen == nil)
         .onChange(of: playerScreen) { _, tab in if let tab { lastTab = tab } }
+        // The sidebar is tucked away while a player screen covers the window, and comes back after.
+        .onChange(of: playerScreen == nil && !isBookPlayerOpen) { _, isClosed in
+            if isClosed {
+                columns = columnsBeforePlayer
+            } else {
+                columnsBeforePlayer = columns
+                columns = .detailOnly
+            }
+        }
         .sheet(item: Binding(get: { library.addToPlaylist.pending }, set: { library.addToPlaylist.pending = $0 })) {
             MacAddToPlaylistSheet(library: library, pending: $0)
         }
