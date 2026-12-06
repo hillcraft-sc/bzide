@@ -110,6 +110,11 @@
 			path = BzideControls;
 			sourceTree = "<group>";
 		};
+		000000000000000400000040 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -148,6 +153,7 @@
 				0000000000000005000000A3 /* docs/USER-GUIDE.md */,
 				000000000000000000000010 /* MusicApp */,
 				000000000000000300000002 /* MusicAppTests */,
+				000000000000000400000040 /* Shared */,
 				6C1EC7ED308187D60026ADB3 /* BzideControls */,
 				000000000000000400000002 /* BzideMac */,
 				6C1EC7E8308187D60026ADB3 /* Frameworks */,
@@ -194,6 +200,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				000000000000000000000010 /* MusicApp */,
+				000000000000000400000040 /* Shared */,
 			);
 			name = MusicApp;
 			packageProductDependencies = (
@@ -236,6 +243,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				000000000000000400000002 /* BzideMac */,
+				000000000000000400000040 /* Shared */,
 			);
 			name = BzideMac;
 			packageProductDependencies = (
