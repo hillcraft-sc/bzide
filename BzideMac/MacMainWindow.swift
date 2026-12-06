@@ -201,6 +201,12 @@ struct MacMainWindow: View {
                     }
                 }
             }
+            if !model.audiobooks.isConnected {
+                Section("Audiobooks") {
+                    SettingsLink { Label("Connect Audiobookshelf…", systemImage: "books.vertical") }
+                        .buttonStyle(.plain)
+                }
+            }
             Section {
                 ForEach(playlists) { playlist in
                     Label(playlist.name.isEmpty ? "Untitled" : playlist.name, systemImage: "music.note.list")
