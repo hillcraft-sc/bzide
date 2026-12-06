@@ -1,3 +1,4 @@
+import AuthenticationServices
 import NavidromeCore
 import SwiftUI
 
@@ -18,7 +19,10 @@ struct MacSettings: View {
                 Tab("Radio", systemImage: "dot.radiowaves.left.and.right") { RadioPane(library: library) }
                 Tab("Visualizer", systemImage: "waveform") { VisualizerPane(library: library) }
                 Tab("Equalizer", systemImage: "slider.vertical.3") { MacEqualizerPanel(equalizer: model.equalizer).padding() }
-                Tab("Wishlist", systemImage: "tag") { WishlistPane(library: library) }
+                Group {
+                    Tab("Wishlist", systemImage: "tag") { WishlistPane(library: library) }
+                    Tab("Audiobooks", systemImage: "books.vertical") { AudiobooksPane(model: model) }
+                }
                 Tab("Help", systemImage: "questionmark.circle") { MacHelpPane() }
             }
             .frame(width: 640, height: 560)
@@ -369,6 +373,183 @@ private struct MacMarkdown: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
             .textSelection(.enabled)
+        }
+    }
+}
+
+/// Connecting to an Audiobookshelf server, and listening settings once connected.
+private struct AudiobooksPane: View {
+    let model: AppModel
+    @State private var address = ""
+    @State private var server: (url: URL, info: AudiobookshelfServerInfo)?
+    @State private var usesAPIKey = false
+    @State private var username = ""
+    @State private var password = ""
+    @State private var apiKey = ""
+    @State private var isWorking = false
+    @State private var errorMessage: String?
+    @State private var isConfirmingDisconnect = false
+    @State private var webSignIn = WebSignIn()
+
+    private var connection: AudiobookshelfConnection { model.audiobooks }
+    private var engine: AudiobookEngine { model.books }
+
+    var body: some View {
+        Form {
+            if let credentials = connection.credentials {
+                connected(credentials)
+            } else {
+                notConnected
+            }
+        }
+        .formStyle(.grouped)
+        .confirmationDialog("Disconnect Audiobookshelf?", isPresented: $isConfirmingDisconnect) {
+            Button("Disconnect", role: .destructive) { connection.disconnect() }
+        } message: {
+            Text("Bzide forgets this login and removes books downloaded to this Mac. Your books and places stay on the server.")
+        }
+    }
+
+    // MARK: Not connected
+
+    @ViewBuilder private var notConnected: some View {
+        Section {
+            TextField("Server", text: $address, prompt: Text("https://books.example.com"))
+                .disabled(server != nil)
+            if server != nil {
+                Button("Change Server") { server = nil; errorMessage = nil }
+            }
+        } header: {
+            Text("Audiobookshelf")
+        } footer: {
+            Text("Your own Audiobookshelf server. Books play in Bzide, and where you are in each one is kept on the server, like the other Audiobookshelf apps.")
+        }
+        if let server {
+            signIn(server.info)
+        } else {
+            Section {
+                Button(isWorking ? "Checking…" : "Continue") { Task { await check() } }
+                    .disabled(isWorking || address.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        if let errorMessage {
+            Section { Text(errorMessage).foregroundStyle(.red) }
+        }
+    }
+
+    @ViewBuilder private func signIn(_ info: AudiobookshelfServerInfo) -> some View {
+        let allowsPassword = info.allowsPassword
+        let usingPassword = allowsPassword && !usesAPIKey
+        if info.offersSSO {
+            Section {
+                Button(isWorking ? "Signing in…" : (info.openIDButtonText ?? "Sign in with SSO")) { Task { await signInWithSSO() } }
+                    .disabled(isWorking)
+            } footer: {
+                Text("Opens your server's sign-in page.")
+            }
+        }
+        Section {
+            if allowsPassword {
+                Picker("Sign In With", selection: $usesAPIKey) {
+                    Text("Password").tag(false)
+                    Text("API Key").tag(true)
+                }
+                .pickerStyle(.segmented)
+            }
+            if usingPassword {
+                TextField("Username", text: $username)
+                SecureField("Password", text: $password)
+            } else {
+                SecureField("API Key", text: $apiKey)
+            }
+            Button(isWorking ? "Signing in…" : "Sign In") { Task { await signInTapped(usingPassword: usingPassword) } }
+                .disabled(isWorking || (usingPassword ? username.isEmpty || password.isEmpty : apiKey.isEmpty))
+        } footer: {
+            if !allowsPassword {
+                Text("This server has password sign-in turned off. Use single sign-on above, or an API key from the server's settings.")
+            }
+        }
+    }
+
+    private func check() async {
+        isWorking = true
+        errorMessage = nil
+        defer { isWorking = false }
+        do { server = try await connection.inspect(address: address) } catch { errorMessage = error.localizedDescription }
+    }
+
+    private func signInTapped(usingPassword: Bool) async {
+        guard let server else { return }
+        isWorking = true
+        errorMessage = nil
+        defer { isWorking = false }
+        do {
+            if usingPassword {
+                try await connection.signIn(address: server.url.absoluteString, username: username, password: password)
+            } else {
+                try await connection.signIn(address: server.url.absoluteString, apiKey: apiKey)
+            }
+            password = ""
+            apiKey = ""
+            self.server = nil
+            try? await connection.refreshLibraries()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func signInWithSSO() async {
+        guard let server else { return }
+        isWorking = true
+        errorMessage = nil
+        defer { isWorking = false }
+        do {
+            let session = try await connection.beginSSO(address: server.url.absoluteString)
+            let callback = try await webSignIn.run(session.loginPageURL, callbackScheme: AudiobookshelfSSO.callbackScheme)
+            try await connection.completeSSO(session, callbackURL: callback)
+            self.server = nil
+            try? await connection.refreshLibraries()
+        } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+            // The user closed the sheet: nothing went wrong.
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: Connected
+
+    @ViewBuilder private func connected(_ credentials: AudiobookshelfCredentials) -> some View {
+        Section {
+            LabeledContent("Signed in as", value: credentials.username)
+            LabeledContent("Server", value: credentials.baseURL.host() ?? credentials.baseURL.absoluteString)
+            if connection.libraries.count > 1 {
+                Picker("Library", selection: Binding(get: { credentials.libraryID ?? "" }, set: { try? connection.selectLibrary($0) })) {
+                    ForEach(connection.libraries) { Text($0.name).tag($0.id) }
+                }
+            }
+            Button("Disconnect…", role: .destructive) { isConfirmingDisconnect = true }
+        } header: {
+            Text("Audiobookshelf")
+        } footer: {
+            Text("Your books and where you are in each one stay on your server. Bzide sends it what you play, the same as the Audiobookshelf apps do, and nothing anywhere else.")
+        }
+        .task { try? await connection.refreshLibraries() }
+        Section {
+            Picker("Skip Back", selection: Binding(get: { engine.skipBackInterval }, set: { engine.skipBackInterval = $0 })) {
+                ForEach(AudiobookEngine.choices(AudiobookEngine.skipBackChoices, including: engine.skipBackInterval), id: \.self) {
+                    Text("\(Int($0)) seconds").tag($0)
+                }
+            }
+            Picker("Skip Forward", selection: Binding(get: { engine.skipForwardInterval }, set: { engine.skipForwardInterval = $0 })) {
+                ForEach(AudiobookEngine.choices(AudiobookEngine.skipForwardChoices, including: engine.skipForwardInterval), id: \.self) {
+                    Text("\(Int($0)) seconds").tag($0)
+                }
+            }
+            Picker("Playback Speed", selection: Binding(get: { engine.rate }, set: { engine.rate = $0 })) {
+                ForEach(AudiobookEngine.speedChoices, id: \.self) { Text(MacSpeedMenu.text($0)).tag($0) }
+            }
+        } header: {
+            Text("Listening")
         }
     }
 }
