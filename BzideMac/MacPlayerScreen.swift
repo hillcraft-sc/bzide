@@ -432,7 +432,9 @@ struct MacMoreMenu: View {
         Menu("More", systemImage: "ellipsis") {
             if song.isLive {
                 // A station isn't a song on the server: it has Station Info instead.
-                Button("Station Info", systemImage: "info.circle") {
+                Button("Song Info", systemImage: "music.note") { library.openOnAirSongInfo() }
+                    .disabled(library.onAir.onAir == nil)
+                Button("Station Info", systemImage: "antenna.radiowaves.left.and.right") {
                     if let subject = StationInfoSubject.playing(
                         song, saved: [], tuned: library.spinTheDial.tuned?.station, announced: library.engine.streamTitle
                     ) {

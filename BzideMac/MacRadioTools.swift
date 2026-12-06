@@ -27,8 +27,11 @@ struct MacLiveRadioTools: View {
             }
             HStack(spacing: 10) {
                 saveStation
-                Button("Station Info", systemImage: "info.circle", action: openInfo)
+                Button("Station Info", systemImage: "antenna.radiowaves.left.and.right", action: openInfo)
                     .buttonStyle(.bordered).controlSize(.regular)
+                Button("Song Info", systemImage: "music.note") { library.openOnAirSongInfo() }
+                    .buttonStyle(.bordered).controlSize(.regular)
+                    .disabled(library.onAir.onAir == nil)
             }
         }
         .frame(maxWidth: .infinity)
@@ -165,5 +168,52 @@ struct MacStationInfo: View {
         }
         .frame(width: 480, height: 560)
         .task { await model.load(subject, playing: playing, lookUpOnline: library.settings.settings.findStationsOnline) }
+    }
+}
+
+/// Song Info for the song a station is playing, when it isn't in the library:
+/// what MusicBrainz has, or at least what the station announced.
+struct MacOnAirSongInfo: View {
+    let library: Library
+    let song: OnAirSong
+    let details: OnAirDetails?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 14) {
+                MacCover(library: library, coverArtID: details?.coverURL.map(StationLogo.coverArtID), corner: 8)
+                    .frame(width: 64, height: 64)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(details?.title ?? song.title).font(.title3.bold())
+                    Text(details?.artist ?? song.artist).foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            .padding()
+            Form {
+                ForEach(details?.sections ?? song.sections, id: \.title) { section in
+                    Section(section.title) {
+                        ForEach(section.rows, id: \.label) { row in
+                            LabeledContent(row.label) { Text(row.value).textSelection(.enabled) }
+                        }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }.padding()
+        }
+        .frame(width: 480, height: 460)
+    }
+}
+
+extension Library {
+    /// Song Info for what a station is playing: your copy if it's in the library, else what's known.
+    func openOnAirSongInfo() {
+        if let match = onAir.match {
+            info.open(.song(match))
+        } else if let song = onAir.onAir {
+            info.open(.onAirSong(song, onAirInfo.details))
+        }
     }
 }
