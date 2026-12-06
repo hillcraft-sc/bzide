@@ -304,7 +304,7 @@ private struct VisualizerPane: View {
                         ForEach(LiveWeatherProvider.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     Toggle("Use My Location", isOn: $settings.settings.liveWeatherUsesLocation)
-                    if !settings.settings.liveWeatherUsesLocation { MacWeatherPlaceField(settings: settings) }
+                    MacWeatherPlaceField(settings: settings)
                 }
             } header: {
                 Text("Weather (Live)")
