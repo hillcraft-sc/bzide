@@ -982,3 +982,13 @@ Run on a physical iPhone. Each line is one check; note failures in `docs/ISSUES.
 - [ ] Lock the phone while a download runs: it finishes. Remove Download deletes it. With Download over Cellular off, a download waits for Wi-Fi.
 - [ ] Settings > Audiobooks > Disconnect: the switch goes, books stop and downloads are removed.
 - [ ] VoiceOver: book rows read title, author and length; the player's controls name their intervals ("Skip Back 15 Seconds"); the scrubber reads the time; the current chapter is marked "Playing".
+
+### macOS app (Gitea #48, step 2; run `BzideMac` on a Mac)
+- [ ] Signs in with a username and password, and with an API key; a wrong password says so. Quit and reopen: still signed in. Sign Out returns to the sign-in screen.
+- [ ] Artists > an artist > an album: double-click a song plays the album from there; Play and Shuffle in the toolbar work.
+- [ ] Newest, Recently Played, Random and Favorites list albums that open and play.
+- [ ] The player bar shows the song, previous, play/pause, next and a position slider that seeks.
+- [ ] The space bar, ⌘→ and ⌘← (Playback menu) pause, skip and go back.
+- [ ] The keyboard's media keys and Control Center's Now Playing show the song and control it, including scrubbing.
+- [ ] Gapless: an album plays through its tracks with no gap. Quit and reopen: the queue comes back where it was.
+- [ ] Switching the output to other speakers or headphones keeps playing on the new output (a Mac gives the app no "pause on unplug" hint).
