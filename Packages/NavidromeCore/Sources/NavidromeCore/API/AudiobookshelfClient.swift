@@ -35,6 +35,10 @@ public enum AudiobookshelfError: Error, Equatable, Sendable {
     case unauthorized
     case notFound
     case tooManyRequests
+    /// The server doesn't allow Bzide's single sign-on return address.
+    case ssoReturnAddressNotAllowed
+    /// Single sign-on went wrong (the message says how, in words for the user).
+    case ssoFailed(String)
     case httpStatus(Int)
     case decoding(String)
 }
@@ -48,6 +52,9 @@ extension AudiobookshelfError: LocalizedError {
         case .unauthorized: "Audiobookshelf didn't accept your login. Sign in again."
         case .notFound: "Audiobookshelf couldn't find that."
         case .tooManyRequests: "Audiobookshelf says too many tries. Wait a few minutes."
+        case .ssoReturnAddressNotAllowed:
+            "This server doesn't allow Bzide to sign in with SSO yet. In Audiobookshelf's settings under Authentication, add \(AudiobookshelfSSO.redirectURI) to Allowed Mobile Redirect URIs."
+        case .ssoFailed(let message): message
         case .httpStatus(let code): "Audiobookshelf answered with an error (\(code))."
         case .decoding: "Audiobookshelf sent something Bzide couldn't read."
         }
@@ -337,6 +344,13 @@ public actor AudiobookshelfClient {
         } catch AudiobookshelfError.notFound {
             return nil
         }
+    }
+
+    /// Who the credentials belong to. Used to learn the username behind an API key.
+    public func currentUser() async throws -> (id: String, username: String) {
+        struct Answer: Decodable { let id: String; let username: String? }
+        let answer = try Self.decode(Answer.self, from: try await send("GET", "/api/me"))
+        return (answer.id, answer.username ?? "")
     }
 
     /// The user's progress in every book, and their bookmarks.

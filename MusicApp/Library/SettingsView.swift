@@ -12,6 +12,7 @@ struct SettingsView: View {
     @Bindable var appearance: AppearanceModel
     @Bindable var profile: ProfileModel
     let account: AccountSummary?
+    let audiobooks: AudiobookshelfConnection
     let signOut: () -> Void
     let restoreDefaults: () -> Void
     let backup: BackupActions
@@ -126,6 +127,18 @@ struct SettingsView: View {
                 }
                 .themedRows(grouped: true)
             }
+            Section {
+                NavigationLink {
+                    AudiobooksSettingsView(connection: audiobooks)
+                } label: {
+                    HStack {
+                        Label("Audiobooks", systemImage: "books.vertical")
+                        Spacer()
+                        Text(audiobooks.credentials?.baseURL.host() ?? "Not Connected").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .themedRows(grouped: true)
             profileSection
             Section {
                 qualityPicker("Wi-Fi", selection: $settings.settings.wifiQuality)

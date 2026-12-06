@@ -42,6 +42,9 @@ final class AppModel {
     let appearance = AppearanceModel()
     /// What the Library screen shows, and in what order.
     let libraryLayout = LibraryLayoutModel()
+    /// The user's Audiobookshelf server, if they've connected one. Apart from
+    /// the Navidrome account: signing out of one never touches the other.
+    let audiobooks = AudiobookshelfConnection()
 
     @ObservationIgnored private var client: SubsonicClient?
     @ObservationIgnored private var scrobbler: Scrobbler?
