@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Where the sidebar can go.
 private enum Place: Hashable {
-    case albums, artists, favorites, genres, history
+    case nowPlaying, albums, artists, favorites, genres, history
     case playlist(String)
     case radio, downloads, wishlist
 }
@@ -42,7 +42,7 @@ struct MacMainWindow: View {
             }
         }
         .searchable(text: $searchText, isPresented: $isSearchPresented, placement: .sidebar, prompt: "Search")
-        MacPlayerBar(library: library, isQueueShown: $isQueueShown)
+        MacPlayerBar(library: library, isQueueShown: $isQueueShown) { place = .nowPlaying; searchText = "" }
         }
         .alert("Find Stations Online", isPresented: $isAskingForStations) {
             Button("Turn On and Spin") {
@@ -59,6 +59,9 @@ struct MacMainWindow: View {
 
     private var sidebar: some View {
         List(selection: $place) {
+            Section {
+                Label("Now Playing", systemImage: "play.circle").tag(Place.nowPlaying)
+            }
             Section("Library") {
                 Label("Albums", systemImage: "square.stack").tag(Place.albums)
                 Label("Artists", systemImage: "music.mic").tag(Place.artists)
@@ -111,6 +114,7 @@ struct MacMainWindow: View {
             MacSearchResults(library: library, query: searchText)
         } else {
             switch place ?? .albums {
+            case .nowPlaying: MacNowPlaying(library: library)
             case .albums: MacAlbumGrid(library: library)
             case .artists: MacArtists(library: library)
             case .favorites: MacFavorites(library: library)
@@ -119,7 +123,7 @@ struct MacMainWindow: View {
             case .history: MacRecentlyPlayed(library: library)
             case .radio: MacRadio(library: library)
             case .downloads: MacDownloads(library: library)
-            case .wishlist: MacComingSoon(title: "Wishlist", symbol: "star.square.on.square")
+            case .wishlist: MacWishlist(library: library)
             }
         }
     }
@@ -130,24 +134,30 @@ struct MacMainWindow: View {
 struct MacPlayerBar: View {
     let library: Library
     @Binding var isQueueShown: Bool
+    let openNowPlaying: () -> Void
 
     private var engine: PlaybackEngine { library.engine }
     @State private var scrubPosition: Double?
 
     var body: some View {
         HStack(spacing: 20) {
-            HStack(spacing: 12) {
-                MacCover(library: library, coverArtID: engine.currentCoverArtID, corner: 5)
-                    .frame(width: 52, height: 52)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(engine.currentTitle ?? "Not Playing").font(.headline).lineLimit(1)
-                    if let artist = engine.queue.current?.song.artist {
-                        Text(artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+            Button(action: openNowPlaying) {
+                HStack(spacing: 12) {
+                    MacCover(library: library, coverArtID: engine.currentCoverArtID, corner: 5)
+                        .frame(width: 52, height: 52)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(engine.currentTitle ?? "Not Playing").font(.headline).lineLimit(1)
+                        if let artist = engine.queue.current?.song.artist {
+                            Text(artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                        }
                     }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                .contentShape(.rect)
             }
+            .buttonStyle(.plain)
             .frame(width: 280, alignment: .leading)
+            .disabled(engine.queue.isEmpty)
 
             VStack(spacing: 4) {
                 HStack(spacing: 22) {
