@@ -92,7 +92,7 @@ struct MacRadio: View {
         }
         .sheet(isPresented: $isFinding) { MacFindStations(library: library, stations: model) }
         .sheet(item: $editing) { target in
-            StationEditor(model: model, target: target).frame(width: 460, height: 420)
+            MacStationEditor(model: model, target: target)
         }
         .confirmationDialog(
             "Delete \u{201C}\(deleting?.name ?? "")\u{201D}?",
