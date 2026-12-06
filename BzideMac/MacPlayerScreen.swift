@@ -48,14 +48,16 @@ struct MacPlayerScreen: View {
 
     /// The cover, enlarged and blurred, under a dark wash.
     private var background: some View {
-        ZStack {
-            Color.black
-            MacCover(library: library, coverArtID: engine.currentCoverArtID, corner: 0)
-                .frame(width: 900, height: 900)
-                .blur(radius: 120)
-                .saturation(1.3)
-                .opacity(0.8)
-            Color.black.opacity(0.35)
+        // The cover is an overlay, so its size never makes the window's content taller.
+        Color.black.overlay {
+            ZStack {
+                MacCover(library: library, coverArtID: engine.currentCoverArtID, corner: 0)
+                    .frame(width: 900, height: 900)
+                    .blur(radius: 120)
+                    .saturation(1.3)
+                    .opacity(0.8)
+                Color.black.opacity(0.35)
+            }
         }
         .clipped()
         .ignoresSafeArea()
@@ -109,6 +111,8 @@ struct MacPlayerScreen: View {
         VStack(alignment: .leading, spacing: 18) {
             Spacer(minLength: 0)
             MacCover(library: library, coverArtID: engine.currentCoverArtID, corner: 10, placeholder: song.isLive ? "dot.radiowaves.left.and.right" : "music.note")
+                // Square, and smaller in a short window so the controls stay on screen.
+                .aspectRatio(1, contentMode: .fit)
                 .shadow(color: .black.opacity(0.5), radius: 24, y: 10)
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {

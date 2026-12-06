@@ -171,13 +171,14 @@ struct MacBookPlayerScreen: View {
     }
 
     private var background: some View {
-        ZStack {
-            Color.black
-            if let client = model.audiobooks.client, let summary = engine.coverSummary {
-                MacBookCover(client: client, book: summary, corner: 0)
-                    .frame(width: 900, height: 900).blur(radius: 120).saturation(1.3).opacity(0.8)
+        Color.black.overlay {
+            ZStack {
+                if let client = model.audiobooks.client, let summary = engine.coverSummary {
+                    MacBookCover(client: client, book: summary, corner: 0)
+                        .frame(width: 900, height: 900).blur(radius: 120).saturation(1.3).opacity(0.8)
+                }
+                Color.black.opacity(0.35)
             }
-            Color.black.opacity(0.35)
         }
         .clipped()
         .ignoresSafeArea()
