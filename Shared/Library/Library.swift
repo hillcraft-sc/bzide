@@ -508,6 +508,11 @@ final class Library {
         LoadModel { [client] () async throws(SubsonicError) in try await client.song(id: id) }
     }
 
+    /// An album with its songs, or `nil` if it can't be fetched now.
+    func fullAlbum(id: String) async -> Album? {
+        try? await client.album(id: id)
+    }
+
     func albumModel(id: String) -> LoadModel<Album> {
         LoadModel { [client] () async throws(SubsonicError) in try await client.album(id: id) }
     }

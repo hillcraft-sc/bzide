@@ -1,0 +1,208 @@
+import NavidromeCore
+import SwiftUI
+
+/// Where the sidebar can go.
+private enum Place: Hashable {
+    case albums, artists, favorites, genres, history
+    case playlist(String)
+    case radio, downloads, wishlist
+}
+
+/// The window: a sidebar of the library, the page on the right, playback in
+/// a bar along the bottom, and the queue in a panel that opens from the right.
+struct MacMainWindow: View {
+    let model: AppModel
+    let library: Library
+    @State private var place: Place? = .albums
+    @State private var searchText = ""
+    @State private var isSearchPresented = false
+    @State private var isQueueShown = false
+    @State private var playlists: LoadModel<[Playlist]>
+
+    init(model: AppModel, library: Library) {
+        self.model = model
+        self.library = library
+        _playlists = State(initialValue: library.playlistsModel())
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+        NavigationSplitView {
+            sidebar.navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
+        } detail: {
+            NavigationStack {
+                page
+                    .navigationDestination(for: String.self) { MacAlbumPage(library: library, albumID: $0) }
+            }
+            .id(place)
+            .inspector(isPresented: $isQueueShown) {
+                MacQueuePanel(library: library)
+                    .inspectorColumnWidth(min: 260, ideal: 300, max: 400)
+            }
+        }
+        .searchable(text: $searchText, isPresented: $isSearchPresented, placement: .sidebar, prompt: "Search")
+        MacPlayerBar(library: library, isQueueShown: $isQueueShown)
+        }
+        .task { await playlists.load() }
+        .onReceive(NotificationCenter.default.publisher(for: .bzideFocusSearch)) { _ in isSearchPresented = true }
+    }
+
+    private var sidebar: some View {
+        List(selection: $place) {
+            Section("Library") {
+                Label("Albums", systemImage: "square.stack").tag(Place.albums)
+                Label("Artists", systemImage: "music.mic").tag(Place.artists)
+                Label("Favorites", systemImage: "heart").tag(Place.favorites)
+                Label("Genres", systemImage: "guitars").tag(Place.genres)
+                Label("Recently Played", systemImage: "clock").tag(Place.history)
+            }
+            Section("Discover") {
+                Label("Radio", systemImage: "dot.radiowaves.left.and.right").tag(Place.radio)
+                Label("Downloads", systemImage: "arrow.down.circle").tag(Place.downloads)
+                Label("Wishlist", systemImage: "star.square.on.square").tag(Place.wishlist)
+            }
+            Section("Playlists") {
+                ForEach(playlists.value ?? []) { playlist in
+                    Label(playlist.name, systemImage: "music.note.list").tag(Place.playlist(playlist.id))
+                }
+            }
+        }
+        .listStyle(.sidebar)
+    }
+
+    @ViewBuilder private var page: some View {
+        if !searchText.isEmpty {
+            MacSearchResults(library: library, query: searchText)
+        } else {
+            switch place ?? .albums {
+            case .albums: MacAlbumGrid(library: library)
+            case .artists: MacArtists(library: library)
+            case .favorites: MacFavorites(library: library)
+            case .playlist(let id): MacPlaylistPage(library: library, playlistID: id).id(id)
+            case .genres: MacComingSoon(title: "Genres", symbol: "guitars")
+            case .history: MacComingSoon(title: "Recently Played", symbol: "clock")
+            case .radio: MacComingSoon(title: "Radio", symbol: "dot.radiowaves.left.and.right")
+            case .downloads: MacComingSoon(title: "Downloads", symbol: "arrow.down.circle")
+            case .wishlist: MacComingSoon(title: "Wishlist", symbol: "star.square.on.square")
+            }
+        }
+    }
+}
+
+/// The bar along the bottom of the window: what's playing on the left, the
+/// transport and a position slider in the middle, the queue button on the right.
+struct MacPlayerBar: View {
+    let library: Library
+    @Binding var isQueueShown: Bool
+
+    private var engine: PlaybackEngine { library.engine }
+    @State private var scrubPosition: Double?
+
+    var body: some View {
+        HStack(spacing: 20) {
+            HStack(spacing: 12) {
+                MacCover(library: library, coverArtID: engine.currentCoverArtID, corner: 5)
+                    .frame(width: 52, height: 52)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(engine.currentTitle ?? "Not Playing").font(.headline).lineLimit(1)
+                    if let artist = engine.queue.current?.song.artist {
+                        Text(artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(width: 280, alignment: .leading)
+
+            VStack(spacing: 4) {
+                HStack(spacing: 22) {
+                    Button("Previous", systemImage: "backward.fill") { engine.previous() }
+                    Button(engine.status.isActive ? "Pause" : "Play", systemImage: engine.status.isActive ? "pause.circle.fill" : "play.circle.fill") {
+                        engine.togglePlayPause()
+                    }
+                    .font(.system(size: 30))
+                    Button("Next", systemImage: "forward.fill") { engine.next() }
+                        .disabled(!engine.canGoNext)
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.plain)
+                .font(.title3)
+                .disabled(engine.queue.isEmpty)
+                slider
+            }
+            .frame(maxWidth: .infinity)
+
+            HStack {
+                Spacer()
+                Button("Up Next", systemImage: "list.bullet") { isQueueShown.toggle() }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .font(.title3)
+                    .foregroundStyle(isQueueShown ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+            }
+            .frame(width: 280)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    @ViewBuilder private var slider: some View {
+        if let duration = engine.duration, duration > 0, !engine.isLive {
+            HStack(spacing: 8) {
+                Text(time(scrubPosition ?? engine.position)).monospacedDigit().font(.caption).foregroundStyle(.secondary)
+                Slider(value: Binding(get: { scrubPosition ?? min(engine.position, duration) }, set: { scrubPosition = $0 }), in: 0...duration) { editing in
+                    if !editing, let target = scrubPosition {
+                        engine.seek(to: target)
+                        scrubPosition = nil
+                    }
+                }
+                .controlSize(.small)
+                .accessibilityLabel("Position")
+                Text(time(duration)).monospacedDigit().font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: 560)
+        } else {
+            Color.clear.frame(height: 14)
+        }
+    }
+
+    private func time(_ seconds: TimeInterval) -> String {
+        Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
+    }
+}
+
+/// The queue: what's playing and what's next. Double-click to jump.
+struct MacQueuePanel: View {
+    let library: Library
+    private var engine: PlaybackEngine { library.engine }
+
+    var body: some View {
+        List {
+            if let current = engine.queue.current {
+                Section("Now Playing") { row(current) }
+            }
+            Section("Up Next") {
+                ForEach(engine.queue.upNext) { entry in
+                    row(entry)
+                        .onTapGesture(count: 2) { engine.jump(to: entry.id) }
+                        .contextMenu {
+                            Button("Remove from Queue", systemImage: "minus.circle") { engine.removeFromQueue(entry.id) }
+                        }
+                }
+            }
+        }
+        .listStyle(.inset)
+    }
+
+    private func row(_ entry: QueueEntry) -> some View {
+        HStack(spacing: 10) {
+            MacCover(library: library, coverArtID: entry.song.coverArtID, corner: 4)
+                .frame(width: 36, height: 36)
+            VStack(alignment: .leading) {
+                Text(entry.song.title).lineLimit(1)
+                Text(entry.song.artist ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+        }
+    }
+}

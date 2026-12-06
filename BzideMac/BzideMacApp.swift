@@ -1,63 +1,56 @@
 import NavidromeCore
 import SwiftUI
 
-/// The macOS app (Gitea #48): the iPhone app's features in a Mac window, from
-/// the code in `Shared/`. This file and `MacShell.swift` are the Mac's own.
+/// Bzide for the Mac (Gitea #48). A Mac app of its own, in the Mac's own
+/// look: system colors and controls, the user's accent color. It shares the
+/// iPhone app's playback, library and account logic, none of its screens.
 @main
 struct BzideMacApp: App {
     @State private var model = AppModel.shared
 
     var body: some Scene {
         WindowGroup("Bzide") {
-            MacRootView(model: model)
-                .appTheme(model.appearance)
-                .frame(minWidth: 960, minHeight: 640)
+            MacRoot(model: model)
+                .frame(minWidth: 980, minHeight: 620)
         }
-        .commands {
-            PlaybackCommands(model: model)
-        }
+        .commands { MacCommands(model: model) }
 
-        // Settings (⌘,), the same screen as the iPhone's, in a window of its own.
         Settings {
-            MacSettingsWindow(model: model)
-                .appTheme(model.appearance)
-                .frame(minWidth: 560, minHeight: 640)
+            MacSettings(model: model)
         }
     }
 }
 
-struct MacSettingsWindow: View {
+struct MacRoot: View {
     let model: AppModel
 
     var body: some View {
-        NavigationStack {
-            if let library = model.library {
-                FullSettingsView(model: model, library: library)
-            } else if model.audiobooks.isConnected {
-                BookOnlySettingsView(model: model)
-            } else {
-                ContentUnavailableView("Not Connected", systemImage: "gear", description: Text("Connect a server in the main window first."))
-            }
+        if let library = model.library {
+            MacMainWindow(model: model, library: library)
+        } else {
+            MacSignIn(model: model)
         }
     }
 }
 
-/// The Playback menu, with the usual shortcuts. The space bar is handled by
-/// the window itself (see `MacMusicShell`).
-struct PlaybackCommands: Commands {
+struct MacCommands: Commands {
     let model: AppModel
 
     var body: some Commands {
-        CommandMenu("Playback") {
+        CommandMenu("Controls") {
             Button("Play/Pause") { model.library?.engine.togglePlayPause() }
-                .keyboardShortcut("p", modifiers: .command)
+                .keyboardShortcut(.space, modifiers: [])
             Button("Next") { model.library?.engine.next() }
                 .keyboardShortcut(.rightArrow, modifiers: .command)
             Button("Previous") { model.library?.engine.previous() }
                 .keyboardShortcut(.leftArrow, modifiers: .command)
             Divider()
-            Button("Search") { NotificationCenter.default.post(name: .bzideFocusSearch, object: nil) }
+            Button("Go to Search") { NotificationCenter.default.post(name: .bzideFocusSearch, object: nil) }
                 .keyboardShortcut("f", modifiers: .command)
         }
     }
+}
+
+extension Notification.Name {
+    static let bzideFocusSearch = Notification.Name("BzideFocusSearch")
 }
