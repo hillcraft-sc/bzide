@@ -190,7 +190,7 @@ struct MacMainWindow: View {
             MacSearchResults(library: library, query: searchText)
         } else {
             switch place ?? .albums {
-            case .nowPlaying: MacNowPlaying(library: library)
+            case .nowPlaying: MacNowPlaying(model: model, library: library)
             case .albums: MacAlbumGrid(library: library)
             case .artists: MacArtists(library: library)
             case .favorites: MacFavorites(library: library)

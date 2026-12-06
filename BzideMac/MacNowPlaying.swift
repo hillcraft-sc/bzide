@@ -4,7 +4,10 @@ import SwiftUI
 /// The song playing: a large cover with its details, the favorite and rating
 /// controls, and the lyrics beside it, scrolling with the song when they're timed.
 struct MacNowPlaying: View {
+    let model: AppModel
     let library: Library
+    @State private var isEqualizerShown = false
+    @State private var isVisualizerShown = false
     private var engine: PlaybackEngine { library.engine }
 
     var body: some View {
@@ -22,6 +25,10 @@ struct MacNowPlaying: View {
             }
         }
         .navigationTitle("Now Playing")
+        .sheet(isPresented: $isVisualizerShown) {
+            VisualizerView(model: model, engine: engine)
+                .frame(minWidth: 800, minHeight: 560)
+        }
     }
 
     private func details(_ song: Song) -> some View {
@@ -33,11 +40,23 @@ struct MacNowPlaying: View {
                 if let artist = song.artist { Text(artist).font(.title3).foregroundStyle(.tint) }
                 if let album = song.album { Text(album).foregroundStyle(.secondary) }
             }
-            if !song.isLive {
-                HStack(spacing: 18) {
+            HStack(spacing: 18) {
+                if !song.isLive {
                     favoriteButton(song)
                     ratingMenu(song)
                 }
+                MacSleepTimerMenu(timer: library.sleepTimer, isLive: song.isLive)
+                    .font(.title2)
+                if !song.isLive {
+                    Button("Equalizer", systemImage: "slider.vertical.3") { isEqualizerShown.toggle() }
+                        .labelStyle(.iconOnly).buttonStyle(.plain).font(.title2)
+                        .help("Equalizer")
+                        .popover(isPresented: $isEqualizerShown) { MacEqualizerPanel(equalizer: model.equalizer) }
+                }
+                Button("Visualizer", systemImage: "waveform") { isVisualizerShown = true }
+                    .labelStyle(.iconOnly).buttonStyle(.plain).font(.title2)
+                    .help("Visualizer")
+                MacAirPlayPicker().frame(width: 28, height: 28).help("AirPlay")
             }
             Spacer()
         }
@@ -90,6 +109,7 @@ struct MacNowPlaying: View {
 struct MacLyrics: View {
     let library: Library
     let song: Song
+    @State private var isShowingNoMore = false
     private var engine: PlaybackEngine { library.engine }
 
     var body: some View {
@@ -104,6 +124,21 @@ struct MacLyrics: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottomTrailing) {
+            if case .loaded = library.lyrics.state {
+                Button(library.lyrics.isTryingAnother ? "Looking…" : "Wrong Lyrics?") {
+                    Task { if await library.lyrics.tryAnother() == .noMore { isShowingNoMore = true } }
+                }
+                .disabled(library.lyrics.isTryingAnother || !library.settings.settings.findLyricsOnline)
+                .help(library.settings.settings.findLyricsOnline ? "Try another match from LRCLIB" : "Turn on Find Lyrics Online in Settings")
+                .padding(16)
+            }
+        }
+        .alert("No Other Lyrics", isPresented: $isShowingNoMore) {
+            Button("OK") {}
+        } message: {
+            Text("LRCLIB has no other match for this song.")
+        }
         .task(id: song.id) {
             await library.lyrics.load(song, onlineAllowed: library.settings.settings.findLyricsOnline)
         }
