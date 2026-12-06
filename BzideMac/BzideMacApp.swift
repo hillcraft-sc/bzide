@@ -9,11 +9,23 @@ struct BzideMacApp: App {
     @State private var model = AppModel.shared
 
     var body: some Scene {
-        WindowGroup("Bzide") {
+        WindowGroup("Bzide", id: "main") {
             MacRoot(model: model)
                 .frame(minWidth: 980, minHeight: 620)
         }
         .commands { MacCommands(model: model) }
+
+        // Always-on-top little player, from the Window menu.
+        Window("Mini Player", id: "mini") {
+            MacMiniPlayer(model: model)
+        }
+        .windowResizability(.contentSize)
+        .windowLevel(.floating)
+
+        MenuBarExtra("Bzide", systemImage: "music.note") {
+            MacMiniPlayer(model: model)
+        }
+        .menuBarExtraStyle(.window)
 
         Settings {
             MacSettings(model: model)
