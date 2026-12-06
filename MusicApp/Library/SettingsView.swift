@@ -116,6 +116,11 @@ struct SettingsView: View {
             .themedRows(grouped: true)
             Section {
                 Toggle("Play When CarPlay Connects", isOn: $settings.settings.playWhenCarPlayConnects)
+                NavigationLink {
+                    CarPlayTabOrderView(settings: settings)
+                } label: {
+                    LabeledContent("Tab Order", value: CarPlayTab.arranged(settings.settings.carPlayTabOrder).first?.title ?? "")
+                }
             } header: {
                 Text("CarPlay")
             } footer: {

@@ -35,6 +35,7 @@ final class CarPlayController: NSObject, CPInterfaceControllerDelegate {
         withObservationTracking {
             _ = model.library
             _ = model.audiobooks.isConnected
+            _ = model.streamingSettings.settings.carPlayTabOrder
         } onChange: { [weak self] in
             Task { @MainActor in self?.start() }
         }
@@ -51,17 +52,20 @@ final class CarPlayController: NSObject, CPInterfaceControllerDelegate {
             guard let library = self?.model.library else { return }
             self?.pushAlbum(id: id, title: title, library)
         }
-        // Music's tabs together, then Audiobooks, a separate thing.
-        var tabs: [CPListTemplate] = []
-        if let library {
-            tabs += [
-                albumsTab(library, title: "Recents", systemImage: "clock", sort: .recentlyPlayed), libraryTab(library),
-                radioTab(library),
-            ]
+        // In the user's order (Settings > CarPlay > Tab Order), only what's
+        // connected. The car decides how many tabs fit, from the first.
+        var available = Set<CarPlayTab>()
+        if library != nil { available.formUnion([.recents, .library, .radio]) }
+        if hasBooks { available.insert(.audiobooks) }
+        let order = CarPlayTab.arranged(model.streamingSettings.settings.carPlayTabOrder, available: available)
+        let fitting: [CPListTemplate] = order.prefix(max(CPTabBarTemplate.maximumTabCount, 1)).compactMap { tab in
+            switch tab {
+            case .recents: library.map { albumsTab($0, title: "Recents", systemImage: "clock", sort: .recentlyPlayed) }
+            case .library: library.map { libraryTab($0) }
+            case .radio: library.map { radioTab($0) }
+            case .audiobooks: audiobooksTab()
+            }
         }
-        if hasBooks { tabs.append(audiobooksTab()) }
-        // The car decides how many tabs fit; the most used come first.
-        let fitting = Array(tabs.prefix(max(CPTabBarTemplate.maximumTabCount, 1)))
         if fitting.count == 1, let only = fitting.first {
             interfaceController.setRootTemplate(only, animated: false, completion: nil)
         } else {
