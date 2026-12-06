@@ -2,6 +2,7 @@ import Foundation
 import NavidromeCore
 import Observation
 import os
+import UIKit
 
 /// Builds the app's long-lived objects and runs the few server calls the screens
 /// need. Views read its state and call its methods; they never talk to the
@@ -50,8 +51,22 @@ final class AppModel {
     @ObservationIgnored private var scrobbler: Scrobbler?
     @ObservationIgnored private let credentialStore = KeychainCredentialStore()
     @ObservationIgnored private lazy var system = SystemServices { [weak self] id in
-        await self?.library?.artwork.image(for: id, pixels: 600)
+        // A book's cover is named "book:<item id>" (see AudiobookEngine).
+        if id.hasPrefix("book:") { return await self?.bookCover(itemID: String(id.dropFirst("book:".count))) }
+        return await self?.library?.artwork.image(for: id, pixels: 600)
     }
+    /// Plays audiobooks on the same player, audio session and lock screen as
+    /// music (`activePlayback` says which has them). Made on first use.
+    @ObservationIgnored lazy var books: AudiobookEngine = {
+        let file = (try? BookProgressStore.applicationSupportFile()) ?? URL.temporaryDirectory.appending(path: "BookProgress.json")
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+        return AudiobookEngine(
+            player: system.player, audioSession: system.session, server: audiobooks.server,
+            store: BookProgressStore(fileURL: file), nowPlaying: system.nowPlaying, clientVersion: version
+        )
+    }()
+    /// Hands the player between music and a book. Exists while signed in.
+    private(set) var activePlayback: ActivePlayback?
     private static let logger = Logger(subsystem: "MusicApp", category: "AppModel")
 
     private init() {
@@ -62,6 +77,11 @@ final class AppModel {
         } catch {
             Self.logger.error("Couldn't read saved login: \(error.localizedDescription, privacy: .public)")
         }
+    }
+
+    private func bookCover(itemID: String) async -> UIImage? {
+        guard let client = audiobooks.client else { return nil }
+        return await BookCoverLoader.shared.image(for: itemID, pixels: 600, client: client)
     }
 
     // MARK: - Home Screen quick actions
@@ -175,6 +195,7 @@ final class AppModel {
         // A car's own play as it connects is ignored unless this is on (#27).
         engine.playsWhenDeviceConnects = { [settings = system.settings] in settings.settings.playWhenCarPlayConnects }
         self.engine = engine
+        activePlayback = ActivePlayback(music: engine, books: books)
         library = Library(
             client: client, username: credentials.username, engine: engine, artwork: artwork,
             settings: system.settings, downloads: downloads, history: history
@@ -271,6 +292,9 @@ final class AppModel {
         if let engine {
             engine.pause()
         }
+        // The book stops too: nothing keeps playing behind the sign-in screen.
+        books.stop()
+        activePlayback = nil
         system.player.setItems([], startPosition: 0)
         // The lock screen would otherwise keep controls for an engine that's gone.
         system.nowPlaying.update(nil)

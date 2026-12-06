@@ -12,6 +12,8 @@ public final class AudiobookshelfConnection {
     /// The client for the connected server; `nil` when not connected.
     public private(set) var client: AudiobookshelfClient?
     public private(set) var libraries: [AudiobookLibrary] = []
+    /// What the audiobook engine talks to: always the current client.
+    public let server = AudiobookServerProxy()
 
     public var isConnected: Bool { credentials != nil }
 
@@ -95,6 +97,7 @@ public final class AudiobookshelfConnection {
         try? store.delete()
         credentials = nil
         client = nil
+        server.use(nil)
         libraries = []
     }
 
@@ -132,12 +135,14 @@ public final class AudiobookshelfConnection {
         guard let auth = saved.auth else { return }
         credentials = saved
         // The client calls this from its own actor, whenever a refresh swaps the tokens.
-        client = AudiobookshelfClient(
+        let made = AudiobookshelfClient(
             baseURL: saved.baseURL, auth: auth, deviceID: deviceID, transport: transport,
             onTokensChanged: { [weak self] tokens in
                 Task { @MainActor in self?.tokensChanged(tokens) }
             }
         )
+        client = made
+        server.use(made)
     }
 
     private func tokensChanged(_ tokens: AudiobookshelfTokens) {

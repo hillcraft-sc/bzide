@@ -35,10 +35,18 @@ struct RootView: View {
         // iPad: tabs that open into a sidebar (Gitea #22); iPhone keeps its tab bar.
         .tabViewStyle(.sidebarAdaptable)
         .tabViewBottomAccessory(isEnabled: showsMiniPlayer) {
-            MiniPlayer(library: library) { isNowPlayingOpen = true }
+            if model.activePlayback?.source == .book {
+                BookMiniPlayer(engine: model.books, client: model.audiobooks.client) { isNowPlayingOpen = true }
+            } else {
+                MiniPlayer(library: library) { isNowPlayingOpen = true }
+            }
         }
         .nowPlaying(isPresented: $isNowPlayingOpen) {
-            NowPlayingView(model: model, library: library)
+            if model.activePlayback?.source == .book {
+                BookNowPlayingView(engine: model.books, client: model.audiobooks.client)
+            } else {
+                NowPlayingView(model: model, library: library)
+            }
         }
         .addToPlaylistSheet(library, isEnabled: !isNowPlayingOpen)
         .playlistPrompts(library, isEnabled: !isNowPlayingOpen)

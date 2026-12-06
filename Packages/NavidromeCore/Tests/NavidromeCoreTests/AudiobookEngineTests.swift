@@ -84,6 +84,21 @@ struct AudiobookEngineTests {
         #expect(engine.position == 0)
     }
 
+    @Test func playingABookOpensItAndStartsWhereItWasLeftOrAtAChapter() async {
+        store.save(LocalBookPosition(itemID: "book-1", position: 40, duration: 300, updatedAt: clock.value))
+        #expect(engine.resumePosition(of: threeFileBook()) == 40)
+        engine.play(threeFileBook())
+        await engine.settle()
+        #expect(engine.book?.id == "book-1")
+        #expect(player.setItemsCalls.last?.startPosition == 40)
+        engine.stop()
+
+        engine.play(threeFileBook(), from: 250)
+        await engine.settle()
+        #expect(player.setItemsCalls.last?.items.first?.url.path == "/api/items/book-1/file/2")
+        #expect(player.setItemsCalls.last?.startPosition == 50)
+    }
+
     // MARK: Loading and playing
 
     @Test func playingResumesInTheRightFileAtTheRightOffset() async {

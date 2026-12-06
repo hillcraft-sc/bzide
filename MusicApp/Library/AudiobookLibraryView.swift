@@ -5,10 +5,11 @@ import SwiftUI
 /// shelves, all books, and search. Opening a book comes with the player.
 struct AudiobookLibraryView: View {
     let connection: AudiobookshelfConnection
+    let engine: AudiobookEngine
 
     var body: some View {
         if let client = connection.client, let libraryID = connection.credentials?.libraryID {
-            AudiobookHomeContent(client: client, libraryID: libraryID)
+            AudiobookHomeContent(client: client, libraryID: libraryID, engine: engine)
                 // Another library (picked in Settings) is a fresh screen.
                 .id(libraryID)
         } else {
@@ -27,14 +28,16 @@ struct AudiobookLibraryView: View {
 private struct AudiobookHomeContent: View {
     let client: AudiobookshelfClient
     let libraryID: String
+    let engine: AudiobookEngine
     @State private var home: AudiobookHomeModel
     @State private var list: AudiobookListModel
     @State private var search: AudiobookSearchModel
     @State private var query = ""
 
-    init(client: AudiobookshelfClient, libraryID: String) {
+    init(client: AudiobookshelfClient, libraryID: String, engine: AudiobookEngine) {
         self.client = client
         self.libraryID = libraryID
+        self.engine = engine
         _home = State(initialValue: AudiobookHomeModel(client: client, libraryID: libraryID))
         _list = State(initialValue: AudiobookListModel(client: client, libraryID: libraryID))
         _search = State(initialValue: AudiobookSearchModel(client: client, libraryID: libraryID))
@@ -79,13 +82,13 @@ private struct AudiobookHomeContent: View {
             }
             ForEach(shelves) { shelf in
                 Section(shelf.label) {
-                    ForEach(shelf.books) { BookRow(client: client, book: $0) }
+                    ForEach(shelf.books) { BookLink(client: client, book: $0, engine: engine) }
                 }
                 .themedRows(grouped: true)
             }
             Section {
                 NavigationLink {
-                    AllBooksView(client: client, model: list)
+                    AllBooksView(client: client, engine: engine, model: list)
                 } label: {
                     Label("All Books", systemImage: "books.vertical")
                 }
@@ -107,7 +110,7 @@ private struct AudiobookHomeContent: View {
                 Section { Text("No books found.").foregroundStyle(.secondary) }
             } else {
                 Section("Books") {
-                    ForEach(results.books) { BookRow(client: client, book: $0) }
+                    ForEach(results.books) { BookLink(client: client, book: $0, engine: engine) }
                 }
                 .themedRows(grouped: true)
             }
@@ -118,6 +121,7 @@ private struct AudiobookHomeContent: View {
 /// Every book, a page at a time, sortable.
 private struct AllBooksView: View {
     let client: AudiobookshelfClient
+    let engine: AudiobookEngine
     let model: AudiobookListModel
 
     var body: some View {
@@ -133,7 +137,7 @@ private struct AllBooksView: View {
             case .loaded(let books):
                 Section {
                     ForEach(books) { book in
-                        BookRow(client: client, book: book)
+                        BookLink(client: client, book: book, engine: engine)
                             .task { await model.loadMoreIfNeeded(at: book) }
                     }
                     if let error = model.loadMoreError {
@@ -170,6 +174,21 @@ private struct AllBooksView: View {
             }
         }
         .task { if case .loading = model.state { await model.load() } }
+    }
+}
+
+/// A row that opens the book.
+private struct BookLink: View {
+    let client: AudiobookshelfClient
+    let book: BookSummary
+    let engine: AudiobookEngine
+
+    var body: some View {
+        NavigationLink {
+            BookDetailView(client: client, summary: book, engine: engine)
+        } label: {
+            BookRow(client: client, book: book)
+        }
     }
 }
 

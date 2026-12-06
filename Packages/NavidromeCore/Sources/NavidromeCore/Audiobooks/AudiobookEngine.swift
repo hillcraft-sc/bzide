@@ -197,6 +197,18 @@ public final class AudiobookEngine {
         Self.logger.notice("Let go of a book at \(Int(self.position)) of \(Int(book.duration)) seconds")
     }
 
+    /// Where `book` would start now: the newer of this device's place and the server's.
+    public func resumePosition(of book: Book) -> TimeInterval {
+        min(store.startPosition(for: book.id, server: book.progress), book.duration)
+    }
+
+    /// Opens `book` and plays it, from `time` if given, else where it was left.
+    public func play(_ book: Book, from time: TimeInterval? = nil) {
+        open(book)
+        if let time { seek(to: time) }
+        play()
+    }
+
     // MARK: - Commands
 
     public func play() {
