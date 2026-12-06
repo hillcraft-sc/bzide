@@ -2,7 +2,7 @@ import NavidromeCore
 import SwiftUI
 
 /// Where the sidebar can go.
-private enum Place: Hashable {
+enum Place: Hashable {
     case albums, artists, favorites, genres, history
     case booksHome, allBooks, authors, series, downloadedBooks
     case playlist(String)

@@ -9,6 +9,7 @@ struct MacSignIn: View {
     @State private var apiKey = ""
     @State private var usesAPIKey = false
     @State private var isConnecting = false
+    @State private var isConnectingBooks = false
 
     private var canConnect: Bool {
         !server.isEmpty && (usesAPIKey ? !apiKey.isEmpty : !username.isEmpty && !password.isEmpty)
@@ -38,6 +39,7 @@ struct MacSignIn: View {
                 Text(error).foregroundStyle(.red).frame(width: 420)
             }
             HStack {
+                Button("Use Audiobookshelf Instead…") { isConnectingBooks = true }
                 Button("Try the Demo Server") { Task { await model.signInToDemo() } }
                 Button("Connect") {
                     isConnecting = true
@@ -54,5 +56,12 @@ struct MacSignIn: View {
         }
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .sheet(isPresented: $isConnectingBooks) {
+            VStack(spacing: 0) {
+                AudiobooksPane(model: model).frame(width: 520, height: 460)
+                Divider()
+                HStack { Spacer(); Button("Done") { isConnectingBooks = false }.keyboardShortcut(.defaultAction) }.padding(12)
+            }
+        }
     }
 }

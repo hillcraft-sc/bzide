@@ -25,9 +25,12 @@ struct MacRoot: View {
     let model: AppModel
 
     var body: some View {
-        if let library = model.library {
-            MacMainWindow(model: model, library: library)
-        } else {
+        switch AppEntry.screen(hasMusicServer: model.library != nil, hasBookServer: model.audiobooks.isConnected) {
+        case .music:
+            if let library = model.library { MacMainWindow(model: model, library: library) }
+        case .booksOnly:
+            MacBooksOnlyWindow(model: model)
+        case .welcome:
             MacSignIn(model: model)
         }
     }

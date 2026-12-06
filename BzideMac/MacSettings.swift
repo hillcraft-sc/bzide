@@ -378,7 +378,7 @@ private struct MacMarkdown: View {
 }
 
 /// Connecting to an Audiobookshelf server, and listening settings once connected.
-private struct AudiobooksPane: View {
+struct AudiobooksPane: View {
     let model: AppModel
     @State private var address = ""
     @State private var server: (url: URL, info: AudiobookshelfServerInfo)?
