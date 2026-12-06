@@ -36,7 +36,16 @@ private struct MacThemedBar: ViewModifier {
     let sidebar: Bool
     @Environment(\.themePalette) private var palette
 
+    // The sidebar's color runs under the toolbar and the bar too (the system
+    // sidebar is translucent over whatever is behind it); a sidebar without a
+    // theme keeps the system's material.
     func body(content: Content) -> some View {
-        content.background(palette.map { AnyShapeStyle(Color($0.mantle)) } ?? (sidebar ? AnyShapeStyle(Color.clear) : AnyShapeStyle(Material.bar)))
+        content.background {
+            if let palette {
+                Color(palette.mantle).ignoresSafeArea()
+            } else if !sidebar {
+                Rectangle().fill(.bar)
+            }
+        }
     }
 }
