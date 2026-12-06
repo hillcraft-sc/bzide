@@ -60,11 +60,14 @@ final class AppModel {
     @ObservationIgnored lazy var books: AudiobookEngine = {
         let file = (try? BookProgressStore.applicationSupportFile()) ?? URL.temporaryDirectory.appending(path: "BookProgress.json")
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-        return AudiobookEngine(
+        let engine = AudiobookEngine(
             player: system.player, audioSession: system.session, server: audiobooks.server,
             store: BookProgressStore(fileURL: file), nowPlaying: system.nowPlaying, clientVersion: version,
             network: system.network
         )
+        // A car's own play as it connects is ignored unless this is on (the same as music's).
+        engine.playsWhenDeviceConnects = { [settings = system.settings] in settings.settings.playWhenCarPlayConnects }
+        return engine
     }()
     /// Books saved on the device. Made with the engine, which plays from them.
     @ObservationIgnored lazy var bookDownloads: BookDownloadManager = makeBookDownloads()

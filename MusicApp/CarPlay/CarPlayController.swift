@@ -13,13 +13,15 @@ import NavidromeCore
 /// (see `CarPlayNowPlaying`), which runs off the same Now Playing info as
 /// the lock screen. While the car moves, CarPlay itself shortens long lists.
 final class CarPlayController: NSObject, CPInterfaceControllerDelegate {
-    private let interfaceController: CPInterfaceController
-    private let model: AppModel
+    let interfaceController: CPInterfaceController
+    let model: AppModel
     /// The Downloaded list while it's open, refreshed each time it shows.
     private var downloadsList: CPListTemplate?
     private var nowPlaying: CarPlayNowPlaying?
     /// Kept so their loads aren't dropped mid-flight.
-    private var models: [AnyObject] = []
+    var models: [AnyObject] = []
+    /// The Audiobooks list while it's showing, refreshed each time it appears.
+    var audiobooksList: CPListTemplate?
 
     init(interfaceController: CPInterfaceController, model: AppModel) {
         self.interfaceController = interfaceController
@@ -32,23 +34,37 @@ final class CarPlayController: NSObject, CPInterfaceControllerDelegate {
         // Rebuild on sign-in and sign-out, whichever screen CarPlay is on.
         withObservationTracking {
             _ = model.library
+            _ = model.audiobooks.isConnected
         } onChange: { [weak self] in
             Task { @MainActor in self?.start() }
         }
-        guard let library = model.library else {
+        let library = model.library
+        let hasBooks = model.audiobooks.isConnected
+        guard library != nil || hasBooks else {
             showSignIn()
             return
         }
         models = []
+        audiobooksList = nil
         nowPlaying?.stop()
-        nowPlaying = CarPlayNowPlaying(interfaceController: interfaceController, library: library) { [weak self] id, title in
+        nowPlaying = CarPlayNowPlaying(interfaceController: interfaceController, model: model) { [weak self] id, title in
+            guard let library = self?.model.library else { return }
             self?.pushAlbum(id: id, title: title, library)
         }
-        let recent = albumsTab(library, title: "Recents", systemImage: "clock", sort: .recentlyPlayed)
-        let tabs = [recent, libraryTab(library), radioTab(library)]
+        // Music's tabs, then Audiobooks (before Radio, which a car with few tabs drops first).
+        var tabs: [CPListTemplate] = []
+        if let library {
+            tabs += [albumsTab(library, title: "Recents", systemImage: "clock", sort: .recentlyPlayed), libraryTab(library)]
+        }
+        if hasBooks { tabs.append(audiobooksTab()) }
+        if let library { tabs.append(radioTab(library)) }
         // The car decides how many tabs fit; the most used come first.
         let fitting = Array(tabs.prefix(max(CPTabBarTemplate.maximumTabCount, 1)))
-        interfaceController.setRootTemplate(CPTabBarTemplate(templates: fitting), animated: false, completion: nil)
+        if fitting.count == 1, let only = fitting.first {
+            interfaceController.setRootTemplate(only, animated: false, completion: nil)
+        } else {
+            interfaceController.setRootTemplate(CPTabBarTemplate(templates: fitting), animated: false, completion: nil)
+        }
     }
 
     // MARK: - CPInterfaceControllerDelegate
@@ -58,6 +74,8 @@ final class CarPlayController: NSObject, CPInterfaceControllerDelegate {
         if aTemplate === downloadsList, let library = model.library {
             fillDownloads(aTemplate as? CPListTemplate, library)
         }
+        // What was listened to since changes Continue Listening.
+        if aTemplate === audiobooksList { Task { await fillAudiobooks() } }
     }
 
     // MARK: - Tabs
@@ -378,7 +396,7 @@ final class CarPlayController: NSObject, CPInterfaceControllerDelegate {
     }
 
     /// Pushes a list straight away, filled in when its load finishes.
-    private func pushLoaded<Value>(
+    func pushLoaded<Value>(
         title: String,
         load: @escaping () async -> Void,
         state: @escaping () -> LoadState<Value>,
@@ -451,7 +469,7 @@ final class CarPlayController: NSObject, CPInterfaceControllerDelegate {
 
     // MARK: - Now Playing and alerts
 
-    private func showNowPlaying() {
+    func showNowPlaying() {
         let nowPlaying = CPNowPlayingTemplate.shared
         guard interfaceController.topTemplate !== nowPlaying else { return }
         interfaceController.pushTemplate(nowPlaying, animated: true, completion: nil)
@@ -468,7 +486,7 @@ final class CarPlayController: NSObject, CPInterfaceControllerDelegate {
         }
     }
 
-    private func showAlert(_ message: String) {
+    func showAlert(_ message: String) {
         let alert = CPAlertTemplate(titleVariants: [message], actions: [
             CPAlertAction(title: "OK", style: .cancel) { [weak self] _ in
                 self?.interfaceController.dismissTemplate(animated: true, completion: nil)
@@ -480,12 +498,12 @@ final class CarPlayController: NSObject, CPInterfaceControllerDelegate {
     // MARK: - Helpers
 
     /// CarPlay caps list length and sections; anything past them wouldn't show.
-    private static var maxItems: Int { CPListTemplate.maximumItemCount }
-    private static var maxSections: Int { CPListTemplate.maximumSectionCount }
+    static var maxItems: Int { CPListTemplate.maximumItemCount }
+    static var maxSections: Int { CPListTemplate.maximumSectionCount }
     /// Top Rated's covers; the car shows as many as fit.
     private static let topRatedCount = 8
 
-    private func loadingTemplate(title: String, systemImage: String) -> CPListTemplate {
+    func loadingTemplate(title: String, systemImage: String) -> CPListTemplate {
         let template = CPListTemplate(title: title, sections: [])
         template.tabImage = UIImage(systemName: systemImage)
         template.emptyViewTitleVariants = ["Loading…"]
@@ -493,7 +511,7 @@ final class CarPlayController: NSObject, CPInterfaceControllerDelegate {
     }
 
     /// A row that opens another list.
-    private func linkItem(_ title: String, detail: String? = nil, systemImage: String, onSelect: @escaping () -> Void) -> CPListItem {
+    func linkItem(_ title: String, detail: String? = nil, systemImage: String, onSelect: @escaping () -> Void) -> CPListItem {
         let item = CPListItem(text: title, detailText: detail, image: UIImage(systemName: systemImage))
         item.accessoryType = .disclosureIndicator
         item.handler = { _, completion in
@@ -533,7 +551,7 @@ final class CarPlayController: NSObject, CPInterfaceControllerDelegate {
         return item
     }
 
-    private func showError(_ message: String, in template: CPListTemplate, retry: @escaping () -> Void) {
+    func showError(_ message: String, in template: CPListTemplate, retry: @escaping () -> Void) {
         let item = CPListItem(text: "Try Again", detailText: message, image: UIImage(systemName: "arrow.clockwise"))
         item.handler = { _, completion in
             retry()

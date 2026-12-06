@@ -112,6 +112,11 @@ public final class AudiobookEngine {
     @ObservationIgnored private var isActivating = false
     @ObservationIgnored private var activationTask: Task<Void, Never>?
     @ObservationIgnored private var resumeAfterInterruption = false
+    /// Cars often send "play" by themselves as they connect: ignored for a
+    /// moment after one does, unless Settings > CarPlay > Play When CarPlay
+    /// Connects is on (the same rule as music's).
+    @ObservationIgnored private var connectionGuard = ConnectionPlayGuard()
+    @ObservationIgnored public var playsWhenDeviceConnects: @MainActor () -> Bool = { false }
 
     @ObservationIgnored private var serverSession: PlaySession?
     /// Real seconds listened since the last report that got through.
@@ -569,7 +574,14 @@ public final class AudiobookEngine {
 
     // MARK: - Lock screen, Control Center, headphones and CarPlay
 
+    /// The CarPlay screen just connected; its own play command may follow.
+    public func carPlayConnected() {
+        connectionGuard.deviceConnected(at: now())
+    }
+
     private func handle(_ command: RemoteCommand) {
+        let startsPlayback = command == .play || (command == .togglePlayPause && status != .playing && !isActivating)
+        if startsPlayback, connectionGuard.blocksPlay(at: now()), !playsWhenDeviceConnects() { return }
         switch command {
         case .play: play()
         case .pause: pause()
@@ -634,7 +646,7 @@ public final class AudiobookEngine {
             resumeAfterInterruption = false
             pause()
         case .autoplayDeviceConnected:
-            break
+            connectionGuard.deviceConnected(at: now())
         case .mediaServicesLost:
             guard status == .playing || isActivating else { return }
             resumeAfterInterruption = true

@@ -711,4 +711,47 @@ struct AudiobookEngineTests {
         #expect(engine.failure == "Not allowed")
         #expect(engine.status == .paused)
     }
+
+    // MARK: A car connecting
+
+    @Test func aPlayRightAfterACarConnectsIsIgnored() async {
+        engine.open(threeFileBook())
+        session.report(.autoplayDeviceConnected)
+        nowPlaying.send(.play)
+        await engine.settle()
+        #expect(engine.status != .playing)
+        #expect(player.loaded.isEmpty)
+        // A person pressing play a while later is heard.
+        clock.value = clock.value.addingTimeInterval(ConnectionPlayGuard.window + 1)
+        nowPlaying.send(.play)
+        await engine.settle()
+        #expect(!player.loaded.isEmpty)
+    }
+
+    @Test func theCarPlayScreenConnectingStartsTheSameWindowAndTheSettingLiftsIt() async {
+        engine.open(threeFileBook())
+        engine.carPlayConnected()
+        nowPlaying.send(.togglePlayPause)
+        await engine.settle()
+        #expect(player.loaded.isEmpty)
+        engine.playsWhenDeviceConnects = { true }
+        nowPlaying.send(.play)
+        await engine.settle()
+        #expect(!player.loaded.isEmpty)
+    }
+
+    @Test func pausingAndSkippingAreNeverHeldBackByTheWindow() async {
+        engine.open(threeFileBook())
+        await startPlayingForGuard()
+        session.report(.autoplayDeviceConnected)
+        nowPlaying.send(.skip(by: 30))
+        #expect(engine.position == 30)
+        nowPlaying.send(.pause)
+        #expect(engine.status == .paused)
+    }
+
+    private func startPlayingForGuard() async {
+        engine.play()
+        await engine.settle()
+    }
 }

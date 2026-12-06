@@ -199,14 +199,15 @@ An artist's page shows their picture, a short biography and their albums. Turn o
 
 ## CarPlay
 
-Connect to CarPlay and open Bzide. The tabs are **Recents** (albums you've played lately), **Library** and **Radio**.
+Connect to CarPlay and open Bzide. The tabs are **Recents** (albums you've played lately), **Library**, **Audiobooks** (when you've connected an Audiobookshelf server) and **Radio**. A car that shows fewer tabs drops them from the end.
 
 - **Library** starts with buttons for **Random Mix** and **Mix My Cuts**, then your **Top Rated** albums, then buttons for **Artists**, **Albums**, **Playlists**, **Favorites**, **Genres** and **Downloaded** (downloaded music plays even without a signal).
 - Lists start with **Shuffle**.
 - **Now Playing** has shuffle and repeat, a heart to favorite the song, **•••** to Spin Off from the song or its artist, and the **list** button at the top right to see what's next and jump to a song. Tap the album's name to open it.
 - While you're driving, CarPlay shortens long lists for safety; Shuffle, the mixes and Top Rated are the quickest ways to music then.
 
-- **Getting in the car doesn't start the music** unless you want it to. Some cars tell the music app to play as soon as they connect; Bzide ignores that, and plays when you press play. To let the car start Bzide where you left off, turn on **Settings > CarPlay > Play When CarPlay Connects**. It covers car stereos connected by Bluetooth too.
+- **Audiobooks** shows Continue Listening and your other shelves, then **All Books**, **Authors**, **Series** and **Downloaded**. Choose a book and it plays from where you left off. With only Audiobookshelf connected, Audiobooks is the only tab. On Now Playing, the **chapters** button (top right) lists the chapters to jump to, and the **speed** button steps through the speeds from Settings. Books you've downloaded play without a signal.
+- **Getting in the car doesn't start the music** unless you want it to. Some cars tell the music or audiobook app to play as soon as they connect; Bzide ignores that, and plays when you press play. To let the car start Bzide where you left off, turn on **Settings > CarPlay > Play When CarPlay Connects**. It covers car stereos connected by Bluetooth too.
 
 ## Audiobooks
 
@@ -231,7 +232,7 @@ Your login is kept in the iPhone's Keychain, like your music server's. **Disconn
 - **Skip lengths and speed:** Settings > Audiobooks > **Listening** sets how far Skip Back (10 to 60 seconds) and Skip Forward (10 to 90) jump, in the player and on the lock screen, and the speed.
 - **Sleep timer:** the moon button offers 15, 30, 45 minutes, 1 hour, or **End of Chapter**.
 - Starting a book pauses your music (the queue stays), and starting music pauses the book where it was. The lock screen shows the chapter and cover, with skip back, skip forward and speed.
-- Audiobooks aren't in CarPlay or Siri yet (the Now Playing widget does show a book).
+- Audiobooks aren't in Siri yet (CarPlay and the Now Playing widget do have them).
 
 ### Offline
 

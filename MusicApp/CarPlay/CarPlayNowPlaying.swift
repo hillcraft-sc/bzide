@@ -9,14 +9,14 @@ import NavidromeCore
 /// opening the album. A station has none of them.
 final class CarPlayNowPlaying: NSObject, CPNowPlayingTemplateObserver {
     private let interfaceController: CPInterfaceController
-    private let library: Library
+    private let model: AppModel
     /// Opens an album's page (id, title), as the library's lists do.
     private let openAlbum: (String, String) -> Void
     private let template = CPNowPlayingTemplate.shared
 
-    init(interfaceController: CPInterfaceController, library: Library, openAlbum: @escaping (String, String) -> Void) {
+    init(interfaceController: CPInterfaceController, model: AppModel, openAlbum: @escaping (String, String) -> Void) {
         self.interfaceController = interfaceController
-        self.library = library
+        self.model = model
         self.openAlbum = openAlbum
         super.init()
         // No title: CarPlay then draws its own Up Next button, the list icon
@@ -29,7 +29,11 @@ final class CarPlayNowPlaying: NSObject, CPNowPlayingTemplateObserver {
         template.remove(self)
     }
 
-    private var current: Song? { library.engine.queue.current?.song }
+    /// `nil` with only an audiobook server connected.
+    private var library: Library? { model.library }
+    private var current: Song? { library?.engine.queue.current?.song }
+    /// The book, while one holds the player.
+    private var book: Book? { model.activePlayback?.source == .book ? model.books.book : nil }
 
     /// Updates the buttons now and whenever the song or its heart changes.
     private func follow() {
@@ -41,7 +45,11 @@ final class CarPlayNowPlaying: NSObject, CPNowPlayingTemplateObserver {
     }
 
     private func refreshButtons() {
-        guard let song = current, !song.isLive else {
+        if let book {
+            refreshBookButtons(book)
+            return
+        }
+        guard let library, let song = current, !song.isLive else {
             template.updateNowPlayingButtons([])
             template.isUpNextButtonEnabled = false
             template.isAlbumArtistButtonEnabled = false
@@ -50,11 +58,11 @@ final class CarPlayNowPlaying: NSObject, CPNowPlayingTemplateObserver {
         let isFavorite = library.isFavorite(song)
         let heart = UIImage(systemName: isFavorite ? "heart.fill" : "heart") ?? UIImage()
         template.updateNowPlayingButtons([
-            CPNowPlayingShuffleButton { [weak self] _ in self?.library.engine.toggleShuffle() },
-            CPNowPlayingRepeatButton { [weak self] _ in self?.library.engine.cycleRepeatMode() },
+            CPNowPlayingShuffleButton { [weak self] _ in self?.library?.engine.toggleShuffle() },
+            CPNowPlayingRepeatButton { [weak self] _ in self?.library?.engine.cycleRepeatMode() },
             CPNowPlayingImageButton(image: heart) { [weak self] _ in
-                guard let self else { return }
-                Task { await self.library.stars.toggle(.song(id: song.id), fromServer: song.isStarred) }
+                guard let library = self?.library else { return }
+                Task { await library.stars.toggle(.song(id: song.id), fromServer: song.isStarred) }
             },
             CPNowPlayingMoreButton { [weak self] _ in self?.showSpinOff(song) },
         ])
@@ -62,16 +70,52 @@ final class CarPlayNowPlaying: NSObject, CPNowPlayingTemplateObserver {
         template.isAlbumArtistButtonEnabled = song.albumID != nil
     }
 
+    /// A book: its speed, and the chapters list under the Up Next button.
+    private func refreshBookButtons(_ book: Book) {
+        template.updateNowPlayingButtons([
+            CPNowPlayingPlaybackRateButton { [weak self] _ in
+                guard let engine = self?.model.books else { return }
+                engine.rate = Self.nextSpeed(after: engine.rate)
+            },
+        ])
+        template.isUpNextButtonEnabled = !book.chapters.isEmpty
+        template.isAlbumArtistButtonEnabled = false
+    }
+
+    /// The next of the speeds Settings offers, round to the first.
+    static func nextSpeed(after rate: Float) -> Float {
+        let speeds = AudiobookEngine.speedChoices
+        return speeds.first { $0 > rate + 0.001 } ?? speeds.first ?? 1
+    }
+
+    /// The chapters: what's playing marked; choosing one jumps there.
+    private func showChapters(of book: Book) {
+        let engine = model.books
+        let current = engine.currentChapter
+        let items = book.chapters.prefix(CPListTemplate.maximumItemCount).map { chapter in
+            let item = CPListItem(text: chapter.title.isEmpty ? "Chapter \(chapter.id + 1)" : chapter.title, detailText: nil)
+            item.isPlaying = chapter.id == current?.id
+            item.handler = { [weak self] _, completion in
+                engine.seek(to: chapter.start)
+                self?.interfaceController.popTemplate(animated: true, completion: nil)
+                completion()
+            }
+            return item
+        }
+        let list = CPListTemplate(title: "Chapters", sections: [CPListSection(items: Array(items))])
+        interfaceController.pushTemplate(list, animated: true, completion: nil)
+    }
+
     /// Spin Off from the song, or from its artist.
     private func showSpinOff(_ song: Song) {
         var actions = [
             CPAlertAction(title: "Spin Off from This Song", style: .default) { [weak self] _ in
-                self?.dismissThen { await self?.library.spinOff.start(from: song) }
+                self?.dismissThen { await self?.library?.spinOff.start(from: song) }
             },
         ]
         if let artistID = song.artistID, let name = song.artist, !name.isEmpty {
             actions.append(CPAlertAction(title: "Spin Off from \(name)", style: .default) { [weak self] _ in
-                self?.dismissThen { await self?.library.spinOff.start(fromArtist: Artist(id: artistID, name: name)) }
+                self?.dismissThen { await self?.library?.spinOff.start(fromArtist: Artist(id: artistID, name: name)) }
             })
         }
         actions.append(CPAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in
@@ -90,7 +134,11 @@ final class CarPlayNowPlaying: NSObject, CPNowPlayingTemplateObserver {
 
     /// The queue: what's playing, then what's next; choosing one jumps there.
     func nowPlayingTemplateUpNextButtonTapped(_ nowPlayingTemplate: CPNowPlayingTemplate) {
-        let engine = library.engine
+        if let book {
+            showChapters(of: book)
+            return
+        }
+        guard let engine = library?.engine else { return }
         let entries = ([engine.queue.current].compactMap { $0 } + engine.queue.upNext).prefix(CPListTemplate.maximumItemCount)
         let items = entries.map { entry in
             let item = CPListItem(text: entry.song.title, detailText: entry.song.artist)
