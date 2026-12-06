@@ -77,6 +77,13 @@ public protocol NetworkCostMonitoring: AnyObject {
 public final class SystemNetworkMonitor: NetworkMonitoring, NetworkCostMonitoring {
     public var onNetworkAvailable: (@MainActor () -> Void)?
     public private(set) var isExpensive = false
+    /// Others that want to know too (downloads), in addition to `onNetworkAvailable`,
+    /// which playback takes over whenever it gets the player.
+    private var observers: [@MainActor () -> Void] = []
+
+    public func observe(_ handler: @escaping @MainActor () -> Void) {
+        observers.append(handler)
+    }
 
     private let monitor = NWPathMonitor()
     private var lastPath: (satisfied: Bool, interfaces: [NWInterface.InterfaceType])?
@@ -99,6 +106,7 @@ public final class SystemNetworkMonitor: NetworkMonitoring, NetworkCostMonitorin
         guard satisfied, let lastPath else { return }
         if !lastPath.satisfied || lastPath.interfaces != interfaces {
             onNetworkAvailable?()
+            for observer in observers { observer() }
         }
     }
 }

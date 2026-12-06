@@ -127,6 +127,8 @@ public final class BookDownloadManager {
     /// Fetches a book's cover (the original size), to keep with the download.
     @ObservationIgnored private let fetchCover: (@MainActor (String) async -> Data?)?
     @ObservationIgnored private var fetchingCovers = Set<String>()
+    /// Files handed to the transport, as opposed to waiting for their login header.
+    @ObservationIgnored private var handedOver = Set<String>()
 
     static let maxConcurrent = 2
     nonisolated static let directoryName = "BookDownloads"
@@ -258,6 +260,7 @@ public final class BookDownloadManager {
             if let stored = files.removeValue(forKey: key) {
                 try? FileManager.default.removeItem(at: filesDirectory.appending(path: stored.fileName))
             }
+            handedOver.remove(key)
             if active.removeValue(forKey: key) != nil { transport.cancel(songID: key) }
             failures[key] = nil
         }
@@ -271,6 +274,19 @@ public final class BookDownloadManager {
 
     public func retryFailed(_ itemID: String) {
         for track in downloadedBook(itemID)?.tracks ?? [] { failures[Self.key(itemID, track)] = nil }
+        startWaitingDownloads()
+    }
+
+    /// The network is back (or switched): files that failed are tried again,
+    /// and any the system no longer has running (it can drop one while the
+    /// connection is down) are started over.
+    public func networkBecameAvailable() async {
+        let running = await transport.activeSongIDs()
+        for key in active.keys where handedOver.contains(key) && !running.contains(key) {
+            active[key] = nil
+            handedOver.remove(key)
+        }
+        for key in failures.keys { failures[key] = nil }
         startWaitingDownloads()
     }
 
@@ -304,6 +320,7 @@ public final class BookDownloadManager {
                 let header = await authorization()
                 // Removed while the login was being fetched.
                 guard active[key] != nil else { return }
+                handedOver.insert(key)
                 transport.start(songID: key, from: url, headers: ["Authorization": header], allowsCellular: cellular)
             }
         }
@@ -328,9 +345,11 @@ public final class BookDownloadManager {
             active[key] = .some(fraction)
         case .finished(let key, let file, let fileExtension):
             active[key] = nil
+            handedOver.remove(key)
             store(file, for: key, fileExtension: fileExtension)
             startWaitingDownloads()
         case .failed(let key, let message):
+            handedOver.remove(key)
             guard active.removeValue(forKey: key) != nil else { return }
             Self.logger.error("Book download failed: \(message, privacy: .public)")
             failures[key] = message

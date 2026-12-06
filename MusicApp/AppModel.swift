@@ -84,6 +84,11 @@ final class AppModel {
                 return await BookCoverLoader.shared.data(for: itemID, pixels: 900, client: client)
             }
         )
+        // Failed or lost downloads start again as soon as the network is back.
+        system.network.observe { [weak manager] in
+            guard let manager else { return }
+            Task { await manager.networkBecameAvailable() }
+        }
         BookCoverLoader.shared.localCover = { [weak manager] itemID in manager?.localCover(itemID: itemID) }
         books.localFile = { [weak manager] itemID, track in manager?.localFile(itemID: itemID, track: track) }
         audiobooks.onDisconnect = { [weak self] in

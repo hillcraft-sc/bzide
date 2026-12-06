@@ -152,6 +152,38 @@ struct BookDownloadManagerTests {
         #expect(second.state(ofBook: "a") == .downloading(progress: 0))
     }
 
+    @Test func theNetworkReturningRestartsFailedFilesWithoutAskingForRetry() async {
+        let manager = manager()
+        manager.download(book("a", files: 1))
+        await settle()
+        transport.onEvent?(.failed(songID: "a|1", message: "Lost connection."))
+        #expect(manager.state(ofBook: "a") == .failed("Lost connection."))
+        await manager.networkBecameAvailable()
+        await settle()
+        #expect(transport.started.count == 2)
+        #expect(manager.state(ofBook: "a") == .downloading(progress: 0))
+    }
+
+    @Test func aDownloadTheSystemNoLongerHasIsStartedOverButARunningOneIsLeftAlone() async {
+        let manager = manager()
+        manager.download(book("a", files: 2))
+        await settle()
+        // The system lost a|1 but still runs a|2.
+        transport.systemActive = ["a|2"]
+        await manager.networkBecameAvailable()
+        await settle()
+        #expect(transport.started.map(\.key) == ["a|1", "a|2", "a|1"])
+    }
+
+    @Test func aFileStillWaitingForItsLoginIsNotMistakenForALostOne() async {
+        let manager = manager()
+        manager.download(book("a", files: 1))
+        // No settle: the login header hasn't been fetched, so nothing is handed over yet.
+        await manager.networkBecameAvailable()
+        await settle()
+        #expect(transport.started.map(\.key) == ["a|1"])
+    }
+
     @Test func aDownloadedBooksCoverIsKeptAndRemovedWithIt() async throws {
         let manager = manager(cover: { _ in Data("jpeg".utf8) })
         manager.download(book("a", files: 1))
