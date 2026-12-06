@@ -18,6 +18,13 @@ struct MacLiveRadioTools: View {
     var body: some View {
         VStack(spacing: 10) {
             onAirSong
+            if !library.settings.settings.lookUpSongsOnline {
+                // Covers and song details for what's on air come from MusicBrainz, which is opt-in.
+                SettingsLink { Text("Show covers and song details…").font(.callout) }
+                    .buttonStyle(.link)
+                    .simultaneousGesture(TapGesture().onEnded { UserDefaults.standard.set("radio", forKey: "macSettingsTab") })
+                    .help("Turn on Look Up Songs Online in Settings > Radio")
+            }
             HStack(spacing: 10) {
                 saveStation
                 Button("Station Info", systemImage: "info.circle", action: openInfo)

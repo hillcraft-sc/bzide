@@ -430,7 +430,18 @@ struct MacMoreMenu: View {
 
     var body: some View {
         Menu("More", systemImage: "ellipsis") {
-            MacSongMenu(library: library, songs: [song])
+            if song.isLive {
+                // A station isn't a song on the server: it has Station Info instead.
+                Button("Station Info", systemImage: "info.circle") {
+                    if let subject = StationInfoSubject.playing(
+                        song, saved: [], tuned: library.spinTheDial.tuned?.station, announced: library.engine.streamTitle
+                    ) {
+                        library.info.open(.station(subject, playing: song.liveStreamURL))
+                    }
+                }
+            } else {
+                MacSongMenu(library: library, songs: [song])
+            }
             Divider()
             Menu("Sleep Timer", systemImage: "moon.zzz") {
                 if library.sleepTimer.mode != nil {
