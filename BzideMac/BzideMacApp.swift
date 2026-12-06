@@ -22,11 +22,6 @@ struct BzideMacApp: App {
         .windowResizability(.contentSize)
         .windowLevel(.floating)
 
-        MenuBarExtra("Bzide", systemImage: "music.note") {
-            MacMiniPlayer(model: model)
-        }
-        .menuBarExtraStyle(.window)
-
         Settings {
             MacSettings(model: model)
         }
