@@ -16,6 +16,8 @@ struct MacMainWindow: View {
     let model: AppModel
     let library: Library
     @State private var place: Place? = .home
+    /// Whether the sidebar has the keyboard, so the arrow keys move its selection.
+    @FocusState private var isSidebarFocused: Bool
     @State private var searchText = ""
     @State private var isSearchPresented = false
     /// The player screen over the window, and the tab it last showed.
@@ -260,6 +262,13 @@ struct MacMainWindow: View {
             }
         }
         .listStyle(.sidebar)
+        // The rows are drawn by hand (see MacSidebarRow), so the list's own arrow
+        // keys are gone: up and down move through the places, skipping the mixes.
+        .focusable()
+        .focusEffectDisabled()
+        .focused($isSidebarFocused)
+        .onKeyPress(.upArrow) { moveSelection(by: -1) }
+        .onKeyPress(.downArrow) { moveSelection(by: 1) }
     }
 
     /// Opens an album or artist page, on top of the album grid or the artists list.
@@ -287,9 +296,35 @@ struct MacMainWindow: View {
         }
     }
 
+    /// The sidebar's places, top to bottom.
+    private var navigablePlaces: [Place] {
+        var places: [Place] = [.home, .albums, .artists, .favorites, .genres, .history, .radio, .downloads, .wishlist]
+        if model.audiobooks.isConnected {
+            places += [.booksHome, .allBooks, .authors, .series]
+            if !model.bookDownloads.books.isEmpty { places.append(.downloadedBooks) }
+        }
+        places += playlists.map { .playlist($0.id) }
+        return places
+    }
+
+    private func moveSelection(by step: Int) -> KeyPress.Result {
+        // A text field being edited keeps its arrow keys.
+        if NSApp.keyWindow?.firstResponder is NSText { return .ignored }
+        let places = navigablePlaces
+        guard !places.isEmpty else { return .ignored }
+        let current = place.flatMap { places.firstIndex(of: $0) }
+        let next = current.map { min(max($0 + step, 0), places.count - 1) } ?? (step > 0 ? 0 : places.count - 1)
+        place = places[next]
+        return .handled
+    }
+
     /// A place to go: highlighted while it's showing.
     private func row(_ title: String, _ symbol: String, _ target: Place) -> some View {
-        MacSidebarRow(title: title, symbol: symbol, isSelected: place == target) { place = target }
+        MacSidebarRow(title: title, symbol: symbol, isSelected: place == target) {
+            place = target
+            // So the arrow keys work straight after a click.
+            isSidebarFocused = true
+        }
     }
 
     /// A button that starts a mix playing, rather than a place to go.

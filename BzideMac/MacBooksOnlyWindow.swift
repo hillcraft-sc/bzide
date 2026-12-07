@@ -10,10 +10,25 @@ struct MacBooksOnlyWindow: View {
     @State private var isPlayerOpen = false
     @State private var searchText = ""
     @State private var foundBooks = false
+    /// Whether the sidebar has the keyboard, so the arrow keys move its selection.
+    @FocusState private var isSidebarFocused: Bool
+
+    /// Up and down move through the places (the rows are drawn by hand, so the list's own keys are gone).
+    private func moveSelection(by step: Int) -> KeyPress.Result {
+        if NSApp.keyWindow?.firstResponder is NSText { return .ignored }
+        var places: [Place] = [.booksHome, .allBooks, .authors, .series]
+        if !model.bookDownloads.books.isEmpty { places.append(.downloadedBooks) }
+        let current = places.firstIndex(of: place) ?? 0
+        let next = min(max(current + step, 0), places.count - 1)
+        place = places[next]
+        path = NavigationPath()
+        return .handled
+    }
 
     private func row(_ title: String, _ symbol: String, _ target: Place) -> some View {
         MacSidebarRow(title: title, symbol: symbol, isSelected: place == target) {
             place = target
+            isSidebarFocused = true
             path = NavigationPath()
         }
     }
@@ -32,6 +47,11 @@ struct MacBooksOnlyWindow: View {
                         }
                     }
                 }
+                .focusable()
+                .focusEffectDisabled()
+                .focused($isSidebarFocused)
+                .onKeyPress(.upArrow) { moveSelection(by: -1) }
+                .onKeyPress(.downArrow) { moveSelection(by: 1) }
                 .macThemedBar(sidebar: true)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 280)
             } detail: {
