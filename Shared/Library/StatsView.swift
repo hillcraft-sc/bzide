@@ -9,6 +9,7 @@ struct StatsView: View {
     let settings: StreamingSettingsModel
     let downloads: DownloadManager
     @State private var model: LoadModel<ListeningStats>
+    @Environment(\.themeAccent) private var themeAccent
 
     init(makeModel: () -> LoadModel<ListeningStats>, settings: StreamingSettingsModel, downloads: DownloadManager) {
         _model = State(initialValue: makeModel())
@@ -55,6 +56,7 @@ struct StatsView: View {
         Section("Plays per Day, Last 30 Days") {
             Chart(stats.playsPerDay) { day in
                 BarMark(x: .value("Day", day.day, unit: .day), y: .value("Plays", day.plays))
+                    .foregroundStyle(themeAccent ?? Color.accentColor)
             }
             .frame(height: 160)
             .accessibilityLabel("Plays per day, last 30 days")
@@ -64,6 +66,7 @@ struct StatsView: View {
             Chart(Array(stats.playsPerHour.enumerated()), id: \.offset) { hour, plays in
                 // Hours are plain numbers with no unit, so the bar width is set here.
                 BarMark(x: .value("Hour", hour), y: .value("Plays", plays), width: .ratio(0.8))
+                    .foregroundStyle(themeAccent ?? Color.accentColor)
             }
             .chartXScale(domain: -0.5...23.5)
             .chartXAxis { AxisMarks(values: [0, 6, 12, 18]) { value in
@@ -85,14 +88,9 @@ struct StatsView: View {
             if items.isEmpty {
                 Text("Nothing played yet").foregroundStyle(.secondary)
             } else {
-                Chart(items) { item in
-                    BarMark(x: .value("Plays", item.plays), y: .value("Name", item.name))
-                        .annotation(position: .trailing) { Text(item.plays.formatted()).font(.caption) }
-                }
-                .chartXAxis(.hidden)
-                .frame(height: CGFloat(items.count) * 44 + 8)
-                .accessibilityLabel(title)
-                .accessibilityValue(items.map { "\($0.name), \($0.plays) plays" }.joined(separator: "; "))
+                RankedBars(items: items)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(title)
             }
         }
     }
@@ -118,5 +116,36 @@ struct StatsView: View {
     private static func hourName(_ hour: Int) -> String {
         let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now
         return date.formatted(.dateTime.hour())
+    }
+}
+
+/// A ranking as rows: the name above, its count at the end, and a bar under
+/// them sized to the top one. (A chart's own axis labels sat on top of its
+/// bars and gridlines.)
+struct RankedBars: View {
+    let items: [RankedPlays]
+    @Environment(\.themeAccent) private var themeAccent
+
+    var body: some View {
+        let most = max(items.map(\.plays).max() ?? 1, 1)
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(items) { item in
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(item.name).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(item.plays.formatted()).font(.callout).foregroundStyle(.secondary).monospacedDigit()
+                    }
+                    GeometryReader { geometry in
+                        Capsule()
+                            .fill(themeAccent ?? Color.accentColor)
+                            .frame(width: max(geometry.size.width * CGFloat(item.plays) / CGFloat(most), 4))
+                    }
+                    .frame(height: 8)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(item.name), \(item.plays) plays")
+            }
+        }
     }
 }

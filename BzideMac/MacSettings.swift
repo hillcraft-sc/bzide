@@ -98,6 +98,7 @@ private struct GeneralPane: View {
             }
         }
         .formStyle(.grouped)
+        .macThemedContent()
         .confirmationDialog("Sign out?", isPresented: $isConfirmingSignOut) {
             Button("Sign Out", role: .destructive) { model.signOut() }
         } message: {
@@ -141,6 +142,7 @@ private struct PlaybackPane: View {
             }
         }
         .formStyle(.grouped)
+        .macThemedContent()
     }
 }
 
@@ -176,6 +178,7 @@ private struct LibraryPane: View {
             }
         }
         .formStyle(.grouped)
+        .macThemedContent()
     }
 }
 
@@ -203,6 +206,7 @@ private struct DownloadsPane: View {
             }
         }
         .formStyle(.grouped)
+        .macThemedContent()
         .confirmationDialog("Remove all downloads?", isPresented: $isConfirming) {
             Button("Remove All", role: .destructive) { library.downloads.removeAll() }
         }
@@ -226,6 +230,7 @@ private struct LyricsPane: View {
             }
         }
         .formStyle(.grouped)
+        .macThemedContent()
     }
 }
 
@@ -280,6 +285,7 @@ private struct RadioPane: View {
             .disabled(!settings.settings.findStationsOnline)
         }
         .formStyle(.grouped)
+        .macThemedContent()
         .sheet(isPresented: $isChoosingGenres) {
             MacDialGenres(model: library.stationSearchModel(), genres: $settings.settings.spinTheDial.genres)
         }
@@ -314,6 +320,7 @@ private struct VisualizerPane: View {
             }
         }
         .formStyle(.grouped)
+        .macThemedContent()
     }
 }
 
@@ -349,6 +356,7 @@ private struct WishlistPane: View {
             }
         }
         .formStyle(.grouped)
+        .macThemedContent()
     }
 }
 
@@ -431,6 +439,7 @@ struct AudiobooksPane: View {
             }
         }
         .formStyle(.grouped)
+        .macThemedContent()
         .confirmationDialog("Disconnect Audiobookshelf?", isPresented: $isConfirmingDisconnect) {
             Button("Disconnect", role: .destructive) { connection.disconnect() }
         } message: {

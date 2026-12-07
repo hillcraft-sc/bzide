@@ -24,6 +24,7 @@ struct MacDataPane: View {
     @State private var restoring: AccountBackup?
     @State private var message: String?
     @State private var isShowingStats = false
+    @Environment(\.themeAccent) private var themeAccent
 
     private var versionText: String {
         let info = Bundle.main.infoDictionary
@@ -49,14 +50,15 @@ struct MacDataPane: View {
             Section("About") {
                 LabeledContent("Version", value: versionText)
                 if let source = URL(string: "https://github.com/hillcraft-sc/bzide") {
-                    Link("Source Code", destination: source)
+                    Link("Source Code", destination: source).foregroundStyle(themeAccent ?? Color.accentColor)
                 }
                 if let issues = URL(string: "https://github.com/hillcraft-sc/bzide/issues") {
-                    Link("Report a Problem", destination: issues)
+                    Link("Report a Problem", destination: issues).foregroundStyle(themeAccent ?? Color.accentColor)
                 }
             }
         }
         .formStyle(.grouped)
+        .macThemedContent()
         .fileExporter(
             isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),
             item: exporting, contentTypes: [.json], defaultFilename: exporting?.name

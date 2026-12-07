@@ -164,6 +164,7 @@ struct MacStationInfo: View {
                 }
             }
             .formStyle(.grouped)
+        .macThemedContent()
             HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }.padding()
         }
         .frame(width: 480, height: 560)
@@ -201,6 +202,7 @@ struct MacOnAirSongInfo: View {
                 }
             }
             .formStyle(.grouped)
+        .macThemedContent()
             HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }.padding()
         }
         .frame(width: 480, height: 460)

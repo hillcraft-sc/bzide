@@ -193,6 +193,7 @@ struct MacSongInfo: View {
                 row("Comment", song.details.comment)
             }
             .formStyle(.grouped)
+        .macThemedContent()
             HStack {
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)

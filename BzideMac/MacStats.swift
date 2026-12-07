@@ -9,6 +9,8 @@ struct MacStats: View {
     let downloads: DownloadManager
     let close: () -> Void
     @State private var model: LoadModel<ListeningStats>
+    @Environment(\.themeAccent) private var themeAccent
+    @Environment(\.themePalette) private var palette
 
     init(makeModel: () -> LoadModel<ListeningStats>, settings: StreamingSettingsModel, downloads: DownloadManager, close: @escaping () -> Void) {
         _model = State(initialValue: makeModel())
@@ -50,6 +52,7 @@ struct MacStats: View {
             }
         }
         .frame(width: 900, height: 700)
+        .macThemedContent()
         // Again when the server-counts choice changes.
         .task(id: settings.settings.statsIncludeServer) { await model.load() }
     }
@@ -74,6 +77,7 @@ struct MacStats: View {
             card("Plays per Day, Last 30 Days") {
                 Chart(stats.playsPerDay) { day in
                     BarMark(x: .value("Day", day.day, unit: .day), y: .value("Plays", day.plays))
+                        .foregroundStyle(themeAccent ?? Color.accentColor)
                 }
                 .frame(height: 170)
                 .accessibilityLabel("Plays per day, last 30 days")
@@ -83,6 +87,7 @@ struct MacStats: View {
                 Chart(Array(stats.playsPerHour.enumerated()), id: \.offset) { hour, plays in
                     // Hours are plain numbers with no unit, so the bar width is set here.
                     BarMark(x: .value("Hour", hour), y: .value("Plays", plays), width: .ratio(0.8))
+                        .foregroundStyle(themeAccent ?? Color.accentColor)
                 }
                 .chartXScale(domain: -0.5...23.5)
                 .chartXAxis { AxisMarks(values: [0, 6, 12, 18]) { value in
@@ -100,6 +105,11 @@ struct MacStats: View {
         }
     }
 
+    /// A theme's row color, else the Mac's.
+    private var tileFill: AnyShapeStyle {
+        palette.map { AnyShapeStyle(Color($0.surface0)) } ?? AnyShapeStyle(.quaternary.opacity(0.5))
+    }
+
     private func heading(_ title: String) -> some View {
         Text(title).font(.headline).foregroundStyle(.secondary)
     }
@@ -111,7 +121,7 @@ struct MacStats: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+        .background(tileFill, in: .rect(cornerRadius: 10))
         .accessibilityElement(children: .combine)
     }
 
@@ -122,7 +132,7 @@ struct MacStats: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+        .background(tileFill, in: .rect(cornerRadius: 10))
     }
 
     /// A ranking as a bar chart with each count written on its bar.
@@ -131,14 +141,9 @@ struct MacStats: View {
             if items.isEmpty {
                 Text("Nothing played yet").foregroundStyle(.secondary).frame(height: 60)
             } else {
-                Chart(items) { item in
-                    BarMark(x: .value("Plays", item.plays), y: .value("Name", item.name))
-                        .annotation(position: .trailing) { Text(item.plays.formatted()).font(.caption) }
-                }
-                .chartXAxis(.hidden)
-                .frame(height: CGFloat(items.count) * 40 + 8)
-                .accessibilityLabel(title)
-                .accessibilityValue(items.map { "\($0.name), \($0.plays) plays" }.joined(separator: "; "))
+                RankedBars(items: items)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(title)
             }
         }
     }
