@@ -3,6 +3,10 @@ import SwiftUI
 /// Connecting to a Navidrome server, in a plain Mac form.
 struct MacSignIn: View {
     let model: AppModel
+    /// Off when it's shown to add music to an audiobook-only app.
+    var allowsAudiobooks = true
+    /// Shown as a Cancel link when the form is a sheet.
+    var cancel: (() -> Void)?
     @State private var server = ""
     @State private var username = ""
     @State private var password = ""
@@ -77,7 +81,12 @@ struct MacSignIn: View {
             if isConnecting { ProgressView().controlSize(.small) }
             HStack(spacing: 20) {
                 Button("Try the Demo Server") { Task { await model.signInToDemo() } }
-                Button("Use Audiobookshelf Instead…") { isConnectingBooks = true }
+                if allowsAudiobooks {
+                    Button("Use Audiobookshelf Instead…") { isConnectingBooks = true }
+                }
+                if let cancel {
+                    Button("Cancel", action: cancel)
+                }
             }
             .buttonStyle(.link)
         }

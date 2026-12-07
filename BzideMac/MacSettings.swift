@@ -13,12 +13,22 @@ struct MacSettings: View {
     var body: some View {
         if let library = model.library {
             VStack(spacing: 0) {
-                tabStrip
+                tabStrip(Self.tabs)
                 Divider()
                 pane(for: tab, library: library)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(width: 1040, height: 620)
+            .macThemedContent()
+        } else if model.audiobooks.isConnected {
+            // Audiobooks only: a shorter Settings, as on the iPhone.
+            VStack(spacing: 0) {
+                tabStrip(Self.bookTabs)
+                Divider()
+                booksOnlyPane
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .frame(width: 760, height: 560)
             .macThemedContent()
         } else {
             ContentUnavailableView("Not Connected", systemImage: "gear", description: Text("Connect to a server in the main window first."))
@@ -41,11 +51,26 @@ struct MacSettings: View {
         ("help", "Help", "questionmark.circle"),
     ]
 
+    private static let bookTabs: [(id: String, title: String, symbol: String)] = [
+        ("general", "General", "gearshape"),
+        ("audiobooks", "Audiobooks", "books.vertical"),
+        ("help", "Help", "questionmark.circle"),
+    ]
+
+    @ViewBuilder
+    private var booksOnlyPane: some View {
+        switch tab {
+        case "general": BooksOnlyGeneralPane(model: model)
+        case "help": MacHelpPane()
+        default: AudiobooksPane(model: model)
+        }
+    }
+
     /// The tabs, drawn here: the Mac's own tab strip colors the chosen tab with
     /// the system accent whatever the app's tint.
-    private var tabStrip: some View {
+    private func tabStrip(_ tabs: [(id: String, title: String, symbol: String)]) -> some View {
         HStack(spacing: 4) {
-            ForEach(Self.tabs, id: \.id) { item in
+            ForEach(tabs, id: \.id) { item in
                 SettingsTabButton(title: item.title, symbol: item.symbol, isSelected: tab == item.id) { tab = item.id }
             }
         }
@@ -69,6 +94,29 @@ struct MacSettings: View {
         case "audiobooks": AudiobooksPane(model: model)
         case "help": MacHelpPane()
         default: GeneralPane(model: model, library: library)
+        }
+    }
+}
+
+/// General Settings with only Audiobookshelf connected: the look, and a way to add music.
+private struct BooksOnlyGeneralPane: View {
+    let model: AppModel
+    @State private var isConnectingMusic = false
+
+    var body: some View {
+        Form {
+            AppearanceSection(appearance: model.appearance)
+            Section {
+                Button("Connect a Music Server…") { isConnectingMusic = true }
+            } footer: {
+                Text("Adds your Navidrome music to Bzide. Your audiobooks stay connected.")
+            }
+        }
+        .formStyle(.grouped)
+        .macThemedContent()
+        .sheet(isPresented: $isConnectingMusic) {
+            MacSignIn(model: model, allowsAudiobooks: false) { isConnectingMusic = false }
+                .frame(width: 640, height: 720)
         }
     }
 }
