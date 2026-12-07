@@ -41,10 +41,14 @@ private struct MacThemeRoot: ViewModifier {
 private struct MacThemedContent: ViewModifier {
     @Environment(\.themePalette) private var palette
 
+    // A grouped form keeps its own opaque background unless it's turned off
+    // on the form itself (set from far above, it didn't take in Settings).
     func body(content: Content) -> some View {
-        content.background {
-            if let palette { Color(palette.base).ignoresSafeArea() }
-        }
+        content
+            .scrollContentBackground(palette == nil ? .automatic : .hidden)
+            .background {
+                if let palette { Color(palette.base).ignoresSafeArea() }
+            }
     }
 }
 
