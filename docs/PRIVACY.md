@@ -53,6 +53,14 @@ Internet radio plays straight from each station's own server, which sees your co
 
 Some things open a web page when you tap them: a release or artist on MusicBrainz, or a store's search to buy something on your Wishlist (Apple Music, Bandcamp, Qobuz, Amazon). They open in Safari or the store's app only when you tap, and get only what's in the link (the artist and title searched for). Sharing your Wishlist goes through the iOS share sheet, to wherever you choose; Bzide itself sends it nowhere.
 
+## Bzide on the Mac
+
+The Mac app sends and keeps the same things as the iPhone app, to the same places, and every outside service is off until you turn it on.
+
+- **A separate login and separate settings:** the Mac has its own Keychain item and its own settings, history and downloads. Bzide doesn't sync anything between your devices.
+- **Location:** Weather (Live) asks the Mac for your location (only while the app is in use) if you choose it, and sends Apple Weather or MET Norway only the rounded coordinates described above. Without it, you can type a city.
+- **The Mac app is sandboxed:** it can make outgoing network connections and read your location when you allow it; it can't use the camera, microphone, contacts, calendars or Bluetooth.
+
 ## What stays on your iPhone
 
 - **Your login** in the Keychain, readable only on this iPhone (it isn't synced to iCloud Keychain or put in backups).

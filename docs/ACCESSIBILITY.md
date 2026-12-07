@@ -13,6 +13,15 @@ Bzide is built to work with the accessibility features in iOS. You can sign in (
 - On the Welcome screen each choice reads as one item ("Music, Navidrome server, or try the demo"). The audiobook-only app reuses the same lists, switch, mini player and player, so their spoken names and tap areas are the ones described here.
 - In audiobooks, each book reads as one item with its title, author and length. The player's buttons say their skip lengths ("Skip Back 15 Seconds"), the position slider reads the time in the book, the speed reads as a value, and bookmarks offer Rename and Delete as actions. Adding a bookmark is announced. The Now Playing widget's skip buttons say their lengths too, and its buttons keep 44-point tap areas.
 
+## On the Mac
+
+Bzide for the Mac uses the same names and the same rules where they apply:
+
+- **VoiceOver:** every button, the volume and position sliders, and the sidebar's rows have spoken names. The sidebar row for the page you're on is announced as selected.
+- **Keyboard:** the space bar plays and pauses, and the Controls menu has Play/Pause, Next, Previous and Go to Search with shortcuts.
+- **Themes, dark mode and Reduce Motion:** the same as on the iPhone, including the visualizer waiting for **Start Anyway** when Reduce Motion is on.
+- **Tap areas and text size:** the 44-point tap area and the Dynamic Type rules are for the iPhone. On the Mac, controls use the standard Mac sizes, and text uses the system's text styles.
+
 ## Easy to tap
 
 Every button in Bzide has a tap area of at least 44 by 44 points, Apple's minimum, even where the icon you see is smaller, so you don't need to hit an icon exactly.

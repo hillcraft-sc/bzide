@@ -209,6 +209,19 @@ Connect to CarPlay and open Bzide. The tabs are **Recents** (albums you've playe
 - **Audiobooks** shows Continue Listening and your other shelves, then **All Books**, **Authors**, **Series** and **Downloaded**. Choose a book and it plays from where you left off. With only Audiobookshelf connected, Audiobooks is the only tab. On Now Playing, the **chapters** button (top right) lists the chapters to jump to, and the **speed** button steps through the speeds from Settings. Books you've downloaded play without a signal.
 - **Getting in the car doesn't start the music** unless you want it to. Some cars tell the music or audiobook app to play as soon as they connect; Bzide ignores that, and plays when you press play. To let the car start Bzide where you left off, turn on **Settings > CarPlay > Play When CarPlay Connects**. It covers car stereos connected by Bluetooth too.
 
+## Bzide on the Mac
+
+Bzide for the Mac plays the same libraries with a Mac layout. It has everything the iPhone app has except CarPlay, the Lock Screen, widgets and Siri shortcuts.
+
+- **Signing in:** the Mac keeps its own login and settings, separate from your iPhone's. Sign in as in "Signing in", with a Navidrome server, or with only an Audiobookshelf server.
+- **Sidebar:** Library (Home, Albums, Artists, Favorites, Genres, Recently Played), Mixes (Random Mix, Mix My Cuts, Spin the Dial), Discover (Radio, Downloads, Wishlist), Audiobooks (once connected), and your Playlists. **Home** shows Recently Added, Recently Played, Spin It Back and The Shelf; use **Shelves** in its toolbar to choose which show. Search is at the top of the sidebar.
+- **Player bar:** along the bottom: shuffle, previous, play/pause, next and repeat; the song with its heart and a position slider; then a volume slider (Bzide's own level, on top of the Mac's volume), the song's "…" menu, Lyrics, Up Next and AirPlay. Click the cover to open the full player screen.
+- **Mini Player:** Window > **Mini Player** is a small player that stays on top of other windows.
+- **Keyboard:** the space bar plays and pauses (not while you're typing). In the **Controls** menu: Play/Pause (⌘P), Next (⌘→), Previous (⌘←) and Go to Search (⌘F).
+- **Radio:** **Find Stations…** searches Radio Browser (after you turn on Find Stations Online in Settings > Radio). **+** adds a station by hand, and double-click or right-click a station to play, edit, delete or see its info.
+- **Settings:** Bzide > Settings (⌘,). The tabs follow the iPhone's: General (which includes **Appearance**), Playback, Library, Downloads, Lyrics, Radio, Visualizer, Equalizer, Wishlist, Data, Audiobooks and Help.
+- **Themes:** Settings > General > **Appearance** has the same themes and accents as the iPhone, applied to the window, sidebar and bars.
+
 ## Audiobooks
 
 Bzide can also play the audiobooks on your own **Audiobookshelf** server. This is optional: until you connect one, nothing about it shows.
