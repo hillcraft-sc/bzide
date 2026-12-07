@@ -104,6 +104,7 @@ final class EqualizerFilter: @unchecked Sendable {
 
     /// Equalizes 32-bit float samples in place: one buffer per channel, or
     /// interleaved channels in one buffer.
+    @_optimize(speed)
     func process(_ buffers: UnsafeMutableAudioBufferListPointer, frames: Int) {
         guard sampleRate > 0 else { return }
         if frames > 0 { control.markProcessed() }
@@ -131,6 +132,7 @@ final class EqualizerFilter: @unchecked Sendable {
 
     /// Picks up new gains (if the control isn't busy) and works out where the
     /// coefficients should head.
+    @_optimize(speed)
     private func refreshTarget(ramping: Bool = false) {
         let version = control.currentVersion
         guard control.copyGains(into: &gains) else { return }
@@ -153,6 +155,7 @@ final class EqualizerFilter: @unchecked Sendable {
     }
 
     /// Moves the coefficients and preamp toward their targets, arriving exactly.
+    @_optimize(speed)
     private func stepRamp(_ count: Int) {
         guard rampLeft > 0 else { return }
         let fraction = min(Double(count) / Double(rampLeft), 1)
@@ -165,12 +168,14 @@ final class EqualizerFilter: @unchecked Sendable {
     }
 
     /// At the targets exactly, copied element by element (no allocation).
+    @_optimize(speed)
     private func arrive() {
         for index in current.indices { current[index] = target[index] }
         preamp = targetPreamp
         rampLeft = 0
     }
 
+    @_optimize(speed)
     private func filter(_ samples: UnsafeMutablePointer<Float>, count: Int, stride: Int, channel: Int) {
         let bands = EqualizerBands.count
         let stateBase = channel * bands * 2

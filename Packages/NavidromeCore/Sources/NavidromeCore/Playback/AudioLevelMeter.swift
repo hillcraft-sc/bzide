@@ -112,6 +112,7 @@ public final class AudioLevelMeter: Sendable {
     }
 
     /// Multiplies 32-bit float samples by `gain`, in place. Real-time safe.
+    @_optimize(speed)
     static func apply(_ gain: Float, to buffers: UnsafeMutableAudioBufferListPointer) {
         guard gain != 1 else { return }
         var factor = gain
@@ -125,6 +126,7 @@ public final class AudioLevelMeter: Sendable {
     /// Real-time safe: no allocation, no locks. One buffer per channel
     /// (non-interleaved) gives left and right; one interleaved buffer gives
     /// both channels' combined level to each.
+    @_optimize(speed)
     func measure(_ buffers: UnsafeMutableAudioBufferListPointer) {
         callbacks.add(1, ordering: .relaxed)
         guard isFloat.load(ordering: .relaxed), let first = buffers.first else { return }
@@ -141,6 +143,7 @@ public final class AudioLevelMeter: Sendable {
         isFloat.store(true, ordering: .relaxed)
     }
 
+    @_optimize(speed)
     static func rms(_ buffer: AudioBuffer) -> Float {
         let count = Int(buffer.mDataByteSize) / MemoryLayout<Float>.size
         guard count > 0, let data = buffer.mData?.assumingMemoryBound(to: Float.self) else { return 0 }
@@ -180,6 +183,10 @@ private final class TapContext: Sendable {
     }
 }
 
+// The functions the audio thread runs are marked `@_optimize(speed)`: in a Debug
+// build they'd otherwise run unoptimized, too slowly for a real-time callback,
+// which is heard as a pop (seen on the Mac when the visualizer opened).
+
 /// A fixed-size ring of mono samples. Its storage is allocated once, so
 /// appending on the audio thread never allocates.
 struct SampleWindow: Sendable {
@@ -193,6 +200,7 @@ struct SampleWindow: Sendable {
     /// Mixes the buffers to mono: one buffer per channel (non-interleaved,
     /// the tap's usual format) is averaged across the first two; one
     /// interleaved buffer is averaged across its channels.
+    @_optimize(speed)
     mutating func append(_ buffers: UnsafeMutableAudioBufferListPointer) {
         guard let first = buffers.first, let left = first.mData?.assumingMemoryBound(to: Float.self) else { return }
         let channelsInFirst = max(Int(first.mNumberChannels), 1)
