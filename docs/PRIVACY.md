@@ -59,7 +59,7 @@ The Mac app sends and keeps the same things as the iPhone app, to the same place
 
 - **A separate login and separate settings:** the Mac has its own Keychain item and its own settings, history and downloads. Bzide doesn't sync anything between your devices.
 - **Location:** Weather (Live) asks the Mac for your location (only while the app is in use) if you choose it, and sends Apple Weather or MET Norway only the rounded coordinates described above. Without it, you can type a city.
-- **The Mac app is sandboxed:** it can make outgoing network connections and read your location when you allow it; it can't use the camera, microphone, contacts, calendars or Bluetooth.
+- **The Mac app is sandboxed:** it can make outgoing network connections and read your location when you allow it; it can read and write only the files you pick yourself (for a backup or a profile picture), and it can't use the camera, microphone, contacts, calendars or Bluetooth.
 
 ## What stays on your iPhone
 
