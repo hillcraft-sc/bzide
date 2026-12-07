@@ -81,6 +81,31 @@ Bzide works with Navidrome and other Subsonic-compatible servers. It is not affi
 
 ## What's New
 
+### Version 1.2
+
+Short version:
+
+New: audiobooks. Connect your Audiobookshelf server and listen in Bzide, on the lock screen, in CarPlay and with Siri.
+
+Full version:
+
+**Audiobooks**
+Bzide now plays audiobooks from your own Audiobookshelf server, next to your music. Switch between Music and Audiobooks at the top of the library, or use Bzide with only an Audiobookshelf server and no music server at all.
+- Browse Listen Now, All Books, Authors and Series, and search
+- Chapters, bookmarks, a sleep timer and playback speed
+- Your place is saved and synced with Audiobookshelf, so you pick up where you left off on any device
+- Download books for offline listening
+- Skip buttons on the lock screen, a book on the Now Playing widget, an Audiobooks tab in CarPlay, and Siri to play a book or carry on with it
+- Sign in with a password, an API key or single sign-on
+
+**Also new**
+- The Shelf: albums you own but have never played
+- Stats for Nerds in Settings, with charts in your theme's colors
+- Skip back and forward 10 seconds on Now Playing
+- CarPlay: choose the tab order in Settings > CarPlay > Tab Order
+
+Audiobooks are optional. Bzide still works with just a Navidrome server, and nothing changes until you connect Audiobookshelf.
+
 ### Version 1.1
 
 Short version:
@@ -98,7 +123,7 @@ Bzide's source code is now open under the GPL-3.0 license.
 
 ### Review notes
 
-Tap **Try the Demo** on the sign-in screen. No credentials needed.
+Tap **Try the Demo** on the sign-in screen. No credentials needed. Audiobooks need an Audiobookshelf server and are optional; the demo covers everything else.
 
 ### Release together
 
