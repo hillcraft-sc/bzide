@@ -475,6 +475,10 @@ struct MacMoreMenu: View {
         .sheet(isPresented: $isVisualizerShown) {
             VisualizerView(model: model, engine: library.engine).frame(minWidth: 800, minHeight: 560)
         }
+        #if DEBUG
+        // A screenshot of the visualizer (see scripts/mac-screenshots.sh).
+        .task { if ScreenshotScript.screen == .visualizer { isVisualizerShown = true } }
+        #endif
         .help("More")
     }
 }

@@ -35,6 +35,17 @@ struct MacRoot: View {
     let model: AppModel
 
     var body: some View {
+        screen
+        #if DEBUG
+        // Screenshots: signs in to the demo server from the environment.
+        .task {
+            MacScreenshotWindow.fit()
+            await ScreenshotScript.signInIfNeeded(model)
+        }
+        #endif
+    }
+
+    @ViewBuilder private var screen: some View {
         switch AppEntry.screen(hasMusicServer: model.library != nil, hasBookServer: model.audiobooks.isConnected) {
         case .music:
             if let library = model.library { MacMainWindow(model: model, library: library) }

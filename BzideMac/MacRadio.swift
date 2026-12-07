@@ -87,6 +87,9 @@ struct MacRadio: View {
             await model.findMissingDetails()
         }
         .sheet(isPresented: $isFinding) { MacFindStations(library: library, stations: model) }
+        #if DEBUG
+        .task { if ScreenshotScript.screen == .findStations { isFinding = true } }
+        #endif
         .sheet(item: $editing) { target in
             MacStationEditor(model: model, target: target)
         }

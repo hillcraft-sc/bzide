@@ -77,6 +77,7 @@ Bzide works with Navidrome and other Subsonic-compatible servers. It is not affi
 - "Other Subsonic-compatible servers": CLAUDE.md targets Navidrome and
   OpenSubsonic. Say "OpenSubsonic-compatible" if that's safer.
 - Screenshots matter as much as the text. Lead with CarPlay.
+- Mac screenshots: `scripts/mac-screenshots.sh <folder>` (demo server, a separate copy of the app, so your own is untouched) takes seven at 2880 x 1800, one of the Mac App Store's sizes, and writes the headline versions to `<folder>/upload`.
 
 ## What's New
 

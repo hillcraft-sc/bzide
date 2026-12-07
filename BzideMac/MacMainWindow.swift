@@ -157,6 +157,9 @@ struct MacMainWindow: View {
         // unless a text field wants it for typing.
         .focusable()
         .focusEffectDisabled()
+        #if DEBUG
+        .task { await runScreenshotScript() }
+        #endif
         .onKeyPress(.space) {
             // A text field being edited (search, rename) keeps its spaces.
             if NSApp.keyWindow?.firstResponder is NSText { return .ignored }
@@ -195,6 +198,34 @@ struct MacMainWindow: View {
     private var stationInfo: StationInfoRequest? {
         if case .station(let subject, let playing) = library.info.pending { StationInfoRequest(subject: subject, playing: playing) } else { nil }
     }
+
+    #if DEBUG
+    /// Sets the window up for an App Store screenshot from launch arguments
+    /// (`Shared/ScreenshotScript.swift`; `scripts/mac-screenshots.sh` takes the set).
+    private func runScreenshotScript() async {
+        if ScreenshotScript.screen != nil { ScreenshotScript.applySettings(model, library) }
+        guard let screen = ScreenshotScript.screen,
+              let album = await ScreenshotScript.playAlbum(library)
+        else { return }
+        switch screen {
+        case .library: place = .home
+        case .albums: place = .albums
+        case .album:
+            place = .albums
+            try? await Task.sleep(for: .milliseconds(300))
+            path = NavigationPath([album.id])
+        case .artist:
+            place = .artists
+            if let artistID = album.artistID {
+                try? await Task.sleep(for: .milliseconds(300))
+                path = NavigationPath([ArtistRoute(id: artistID)])
+            }
+        case .nowPlaying: playerScreen = .queue
+        case .lyrics, .visualizer: playerScreen = .lyrics
+        case .findStations: place = .radio
+        }
+    }
+    #endif
 
     private var songInfo: Song? {
         if case .song(let song) = library.info.pending { song } else { nil }

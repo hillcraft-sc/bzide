@@ -15,7 +15,11 @@ struct MacFindStations: View {
     init(library: Library, stations: RadioStationsModel) {
         self.library = library
         self.stations = stations
-        _model = State(initialValue: library.stationSearchModel())
+        let search = library.stationSearchModel()
+        #if DEBUG
+        if ScreenshotScript.screen == .findStations { search.query.tag = ScreenshotScript.stationGenre }
+        #endif
+        _model = State(initialValue: search)
     }
 
     var body: some View {

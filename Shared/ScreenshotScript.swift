@@ -64,14 +64,21 @@ enum ScreenshotScript {
         library.settings.settings.syncQueueWithServer = false
     }
 
+    /// To standard error, which `scripts/mac-screenshots.sh` can read when a shot goes wrong.
+    private static func log(_ message: String) {
+        FileHandle.standardError.write(Data("Screenshot: \(message)\n".utf8))
+    }
+
     static func signInIfNeeded(_ model: AppModel) async {
         let environment = ProcessInfo.processInfo.environment
+        log("sign-in check: screen \(screen?.rawValue ?? "none"), signed in \(model.library != nil), server given \(environment["SCREENSHOT_SERVER"] != nil)")
         guard screen != nil, model.library == nil,
               let server = environment["SCREENSHOT_SERVER"],
               let user = environment["SCREENSHOT_USER"],
               let password = environment["SCREENSHOT_PASSWORD"]
         else { return }
         await model.signIn(serverURL: server, username: user, password: password)
+        if model.library == nil { log("sign-in did not complete: \(model.signInError ?? "no error")") }
     }
 
     /// Plays the album from the chosen place (the visualizer needs it

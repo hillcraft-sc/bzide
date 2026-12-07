@@ -45,11 +45,19 @@ final class AppModel {
     let libraryLayout = LibraryLayoutModel()
     /// The user's Audiobookshelf server, if they've connected one. Apart from
     /// the Navidrome account: signing out of one never touches the other.
+    #if DEBUG
+    let audiobooks = AudiobookshelfConnection(store: KeychainAudiobookshelfCredentialStore(service: AppModel.keychainService("MusicApp.audiobookshelf")))
+    #else
     let audiobooks = AudiobookshelfConnection()
+    #endif
 
     @ObservationIgnored private(set) var client: SubsonicClient?
     @ObservationIgnored private var scrobbler: Scrobbler?
+    #if DEBUG
+    @ObservationIgnored private let credentialStore = KeychainCredentialStore(service: AppModel.keychainService("MusicApp.server"))
+    #else
     @ObservationIgnored private let credentialStore = KeychainCredentialStore()
+    #endif
     @ObservationIgnored private lazy var system = SystemServices { [weak self] id in
         // A book's cover is named "book:<item id>" (see AudiobookEngine).
         if id.hasPrefix("book:") { return await self?.bookCover(itemID: String(id.dropFirst("book:".count))) }
@@ -515,3 +523,14 @@ struct AccountSwitch: Identifiable {
     /// What the previous account's downloads take up, removed by the switch.
     let downloadBytes: Int64
 }
+
+#if DEBUG
+extension AppModel {
+    /// A screenshot run (`-screenshot …`, see `ScreenshotScript`) keeps its logins in
+    /// Keychain items of its own, so it never reads, replaces or deletes the real
+    /// ones: on the Mac the Keychain is shared by every copy of the app.
+    nonisolated static func keychainService(_ service: String) -> String {
+        UserDefaults.standard.string(forKey: "screenshot") == nil ? service : service + ".screenshots"
+    }
+}
+#endif
