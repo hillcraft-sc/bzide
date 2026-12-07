@@ -12,27 +12,89 @@ struct MacSettings: View {
 
     var body: some View {
         if let library = model.library {
-            TabView(selection: $tab) {
-                Tab("General", systemImage: "gearshape", value: "general") { GeneralPane(model: model, library: library) }
-                Tab("Playback", systemImage: "play.circle", value: "playback") { PlaybackPane(model: model, library: library) }
-                Tab("Library", systemImage: "square.stack", value: "library") { LibraryPane(library: library) }
-                Tab("Downloads", systemImage: "arrow.down.circle", value: "downloads") { DownloadsPane(library: library) }
-                Tab("Lyrics", systemImage: "quote.bubble", value: "lyrics") { LyricsPane(library: library) }
-                Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: "radio") { RadioPane(library: library) }
-                Tab("Visualizer", systemImage: "waveform", value: "visualizer") { VisualizerPane(library: library) }
-                Tab("Equalizer", systemImage: "slider.vertical.3", value: "equalizer") { MacEqualizerPanel(equalizer: model.equalizer).padding() }
-                Group {
-                    Tab("Wishlist", systemImage: "tag", value: "wishlist") { WishlistPane(library: library) }
-                    Tab("Data", systemImage: "externaldrive", value: "data") { MacDataPane(model: model, library: library) }
-                    Tab("Audiobooks", systemImage: "books.vertical", value: "audiobooks") { AudiobooksPane(model: model) }
-                }
-                Tab("Help", systemImage: "questionmark.circle", value: "help") { MacHelpPane() }
+            VStack(spacing: 0) {
+                tabStrip
+                Divider()
+                pane(for: tab, library: library)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(width: 1040, height: 560)
+            .frame(width: 1040, height: 620)
+            .macThemedContent()
         } else {
             ContentUnavailableView("Not Connected", systemImage: "gear", description: Text("Connect to a server in the main window first."))
                 .frame(width: 520, height: 320)
         }
+    }
+
+    private static let tabs: [(id: String, title: String, symbol: String)] = [
+        ("general", "General", "gearshape"),
+        ("playback", "Playback", "play.circle"),
+        ("library", "Library", "square.stack"),
+        ("downloads", "Downloads", "arrow.down.circle"),
+        ("lyrics", "Lyrics", "quote.bubble"),
+        ("radio", "Radio", "dot.radiowaves.left.and.right"),
+        ("visualizer", "Visualizer", "waveform"),
+        ("equalizer", "Equalizer", "slider.vertical.3"),
+        ("wishlist", "Wishlist", "tag"),
+        ("data", "Data", "externaldrive"),
+        ("audiobooks", "Audiobooks", "books.vertical"),
+        ("help", "Help", "questionmark.circle"),
+    ]
+
+    /// The tabs, drawn here: the Mac's own tab strip colors the chosen tab with
+    /// the system accent whatever the app's tint.
+    private var tabStrip: some View {
+        HStack(spacing: 4) {
+            ForEach(Self.tabs, id: \.id) { item in
+                SettingsTabButton(title: item.title, symbol: item.symbol, isSelected: tab == item.id) { tab = item.id }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private func pane(for id: String, library: Library) -> some View {
+        switch id {
+        case "playback": PlaybackPane(model: model, library: library)
+        case "library": LibraryPane(library: library)
+        case "downloads": DownloadsPane(library: library)
+        case "lyrics": LyricsPane(library: library)
+        case "radio": RadioPane(library: library)
+        case "visualizer": VisualizerPane(library: library)
+        case "equalizer": MacEqualizerPanel(equalizer: model.equalizer).padding()
+        case "wishlist": WishlistPane(library: library)
+        case "data": MacDataPane(model: model, library: library)
+        case "audiobooks": AudiobooksPane(model: model)
+        case "help": MacHelpPane()
+        default: GeneralPane(model: model, library: library)
+        }
+    }
+}
+
+private struct SettingsTabButton: View {
+    let title: String
+    let symbol: String
+    let isSelected: Bool
+    let action: () -> Void
+    @Environment(\.themeAccent) private var themeAccent
+
+    private var accent: Color { themeAccent ?? .accentColor }
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 3) {
+                Image(systemName: symbol).font(.title2).frame(height: 26)
+                Text(title).font(.caption)
+            }
+            .foregroundStyle(isSelected ? accent : Color.secondary)
+            .frame(width: 78, height: 54)
+            .background(isSelected ? accent.opacity(0.16) : Color.clear, in: .rect(cornerRadius: 8))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
