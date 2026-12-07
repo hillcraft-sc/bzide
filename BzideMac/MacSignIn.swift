@@ -16,50 +16,12 @@ struct MacSignIn: View {
     }
 
     var body: some View {
-        VStack(spacing: 24) {
-            Image(systemName: "music.note.house.fill").font(.system(size: 56)).foregroundStyle(.tint)
-            Text("Connect to Navidrome").font(.largeTitle.bold())
-            Form {
-                TextField("Server", text: $server, prompt: Text("https://music.example.com"))
-                    .multilineTextAlignment(.leading)
-                Picker("Sign in with", selection: $usesAPIKey) {
-                    Text("Password").tag(false)
-                    Text("API Key").tag(true)
-                }
-                .pickerStyle(.segmented)
-                if usesAPIKey {
-                    SecureField("API Key", text: $apiKey)
-                        .multilineTextAlignment(.leading)
-                } else {
-                    TextField("Username", text: $username)
-                        .multilineTextAlignment(.leading)
-                    SecureField("Password", text: $password)
-                        .multilineTextAlignment(.leading)
-                }
-            }
-            .formStyle(.grouped)
-            .frame(width: 420, height: usesAPIKey ? 190 : 230)
-            if let error = model.signInError {
-                Text(error).foregroundStyle(.red).frame(width: 420)
-            }
-            HStack {
-                Button("Use Audiobookshelf Instead…") { isConnectingBooks = true }
-                Button("Try the Demo Server") { Task { await model.signInToDemo() } }
-                Button("Connect") {
-                    isConnecting = true
-                    Task {
-                        await model.signIn(serverURL: server, username: username, password: password, apiKey: usesAPIKey ? apiKey : nil)
-                        isConnecting = false
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
-                .disabled(!canConnect || isConnecting)
-            }
-            if isConnecting { ProgressView().controlSize(.small) }
+        ZStack {
+            background
+            card
         }
-        .padding(40)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Over dark artwork, so always the dark look.
+        .preferredColorScheme(.dark)
         .sheet(isPresented: $isConnectingBooks) {
             VStack(spacing: 0) {
                 AudiobooksPane(model: model).frame(width: 520, height: 460)
@@ -67,5 +29,81 @@ struct MacSignIn: View {
                 HStack { Spacer(); Button("Done") { isConnectingBooks = false }.keyboardShortcut(.defaultAction) }.padding(12)
             }
         }
+    }
+
+    /// The icon's artwork, enlarged and dimmed behind the form.
+    private var background: some View {
+        Color.black
+            .overlay {
+                Image("SignInArt")
+                    .resizable()
+                    .scaledToFill()
+                    .blur(radius: 6)
+                    .overlay(.black.opacity(0.45))
+            }
+            .clipped()
+            .ignoresSafeArea()
+    }
+
+    private var card: some View {
+        VStack(spacing: 18) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 112, height: 112)
+                .shadow(color: .black.opacity(0.5), radius: 12, y: 6)
+                .accessibilityHidden(true)
+            VStack(spacing: 4) {
+                Text("Bzide").font(.system(size: 40, weight: .bold, design: .rounded))
+                Text("Connect to your Navidrome server").font(.title3).foregroundStyle(.secondary)
+            }
+            form
+                .frame(width: 400)
+            if let error = model.signInError {
+                Text(error).foregroundStyle(.red).frame(width: 400)
+            }
+            Button {
+                isConnecting = true
+                Task {
+                    await model.signIn(serverURL: server, username: username, password: password, apiKey: usesAPIKey ? apiKey : nil)
+                    isConnecting = false
+                }
+            } label: {
+                Text("Connect").frame(width: 360)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .keyboardShortcut(.defaultAction)
+            .disabled(!canConnect || isConnecting)
+            if isConnecting { ProgressView().controlSize(.small) }
+            HStack(spacing: 20) {
+                Button("Try the Demo Server") { Task { await model.signInToDemo() } }
+                Button("Use Audiobookshelf Instead…") { isConnectingBooks = true }
+            }
+            .buttonStyle(.link)
+        }
+        .padding(.horizontal, 36)
+        .padding(.vertical, 30)
+        .background(.ultraThinMaterial, in: .rect(cornerRadius: 22))
+        .shadow(color: .black.opacity(0.4), radius: 24, y: 10)
+    }
+
+    private var form: some View {
+        VStack(spacing: 10) {
+            TextField("Server", text: $server, prompt: Text("https://music.example.com"))
+            Picker("Sign in with", selection: $usesAPIKey) {
+                Text("Password").tag(false)
+                Text("API Key").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            if usesAPIKey {
+                SecureField("API Key", text: $apiKey)
+            } else {
+                TextField("Username", text: $username)
+                SecureField("Password", text: $password)
+            }
+        }
+        .textFieldStyle(.roundedBorder)
+        .controlSize(.large)
     }
 }

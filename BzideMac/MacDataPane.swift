@@ -84,12 +84,9 @@ struct MacDataPane: View {
             Text(message ?? "")
         }
         .sheet(isPresented: $isShowingStats) {
-            VStack(spacing: 0) {
-                StatsView(makeModel: { library.statsModel() }, settings: library.settings, downloads: library.downloads)
-                Divider()
-                HStack { Spacer(); Button("Done") { isShowingStats = false }.keyboardShortcut(.defaultAction) }.padding(12)
+            MacStats(makeModel: { library.statsModel() }, settings: library.settings, downloads: library.downloads) {
+                isShowingStats = false
             }
-            .frame(width: 560, height: 640)
         }
     }
 
