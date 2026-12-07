@@ -86,7 +86,7 @@ struct MacBooksOnlyWindow: View {
             default: MacBooksHome(context: books)
             }
         } else {
-            ProgressView().task { try? await model.audiobooks.refreshLibraries() }
+            ProgressView().onAppear { Task { try? await model.audiobooks.refreshLibraries() } }
         }
     }
 }

@@ -26,6 +26,7 @@ struct MacMainWindow: View {
     private var isBookActive: Bool { model.activePlayback?.source == .book && model.books.book != nil }
     @State private var path = NavigationPath()
     @State private var isAskingForStations = false
+    @Environment(\.openSettings) private var openSettings
     @State private var columns = NavigationSplitViewVisibility.automatic
     @State private var columnsBeforePlayer = NavigationSplitViewVisibility.automatic
     @State private var renaming: Playlist?
@@ -236,9 +237,10 @@ struct MacMainWindow: View {
             }
             if !model.audiobooks.isConnected {
                 Section("Audiobooks") {
-                    SettingsLink { Label("Connect Audiobookshelf…", systemImage: "books.vertical") }
-                        .buttonStyle(.plain)
-                        .simultaneousGesture(TapGesture().onEnded { UserDefaults.standard.set("audiobooks", forKey: "macSettingsTab") })
+                    MacSidebarRow(title: "Connect Audiobookshelf…", symbol: "books.vertical") {
+                        UserDefaults.standard.set("audiobooks", forKey: "macSettingsTab")
+                        openSettings()
+                    }
                 }
             }
             Section {
@@ -281,7 +283,7 @@ struct MacMainWindow: View {
             default: MacBooksHome(context: books)
             }
         } else {
-            ProgressView().task { try? await model.audiobooks.refreshLibraries() }
+            ProgressView().onAppear { Task { try? await model.audiobooks.refreshLibraries() } }
         }
     }
 

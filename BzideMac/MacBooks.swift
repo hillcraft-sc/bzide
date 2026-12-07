@@ -149,7 +149,8 @@ struct MacBooksHome: View {
             }
         }
         .navigationTitle("Listen Now")
-        .task { await home.load() }
+        // Not the view's own task: a cancelled load would leave the spinner (as on Home).
+        .onAppear { Task { await home.load() } }
     }
 }
 
@@ -202,7 +203,7 @@ struct MacAllBooks: View {
                 }
             }
         }
-        .task { if case .loading = model.state { await model.load() } }
+        .onAppear { if case .loading = model.state { Task { await model.load() } } }
     }
 }
 
@@ -237,7 +238,7 @@ struct MacAuthors: View {
             }
         }
         .navigationTitle("Authors")
-        .task { if case .loading = model.state { await model.load() } }
+        .onAppear { if case .loading = model.state { Task { await model.load() } } }
     }
 }
 
@@ -271,7 +272,7 @@ struct MacSeries: View {
             }
         }
         .navigationTitle("Series")
-        .task { if case .loading = model.state { await model.load() } }
+        .onAppear { if case .loading = model.state { Task { await model.load() } } }
     }
 }
 
@@ -338,7 +339,7 @@ struct MacBookPage: View {
             .padding(28)
         }
         .navigationTitle(summary.title)
-        .task { await model.load() }
+        .onAppear { Task { await model.load() } }
         .alert("Rename Bookmark", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $newTitle)
             Button("Cancel", role: .cancel) {}
