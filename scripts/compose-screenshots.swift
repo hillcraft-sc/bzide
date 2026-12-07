@@ -18,6 +18,8 @@ import AppKit
 let images: [(file: String, headline: String)] = [
     ("01-now-playing", "Your music,\nyour server"),
     ("02-library", "Your whole library,\nat a glance"),
+    ("08-books", "Audiobooks,\nright beside"),
+    ("09-book-player", "Listen at\nyour speed"),
     ("03-radio", "Live radio,\ndone right"),
     ("04-spectrum", "Watch\nthe music"),
     ("themes", "Make it\nyours"),

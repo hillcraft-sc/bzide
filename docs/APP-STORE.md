@@ -77,6 +77,7 @@ Bzide works with Navidrome and other Subsonic-compatible servers. It is not affi
 - "Other Subsonic-compatible servers": CLAUDE.md targets Navidrome and
   OpenSubsonic. Say "OpenSubsonic-compatible" if that's safer.
 - Screenshots matter as much as the text. Lead with CarPlay.
+- iPhone audiobook screenshots (`08-books`, `09-book-player`): `scripts/screenshots.sh` takes them when `SCREENSHOT_BOOKS_SERVER`, `SCREENSHOT_BOOKS_USER` and `SCREENSHOT_BOOKS_PASSWORD` are set. Use a throwaway Audiobookshelf (Docker, `ghcr.io/advplyr/audiobookshelf`, reachable from the Simulator as `http://127.0.0.1:<port>`) with public-domain LibriVox recordings and Wikimedia Commons covers (taken 2026-12-06 with The Time Machine, Alice's Adventures in Wonderland and The War of the Worlds), never a real library.
 - Mac screenshots: `scripts/mac-screenshots.sh <folder>` (demo server, a separate copy of the app, so your own is untouched) takes seven at 2880 x 1800, one of the Mac App Store's sizes, and writes the headline versions to `<folder>/upload`.
 
 ## What's New

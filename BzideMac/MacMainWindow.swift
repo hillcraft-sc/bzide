@@ -223,6 +223,7 @@ struct MacMainWindow: View {
         case .nowPlaying: playerScreen = .queue
         case .lyrics, .visualizer: playerScreen = .lyrics
         case .findStations: place = .radio
+        case .books, .bookPlayer: break
         }
     }
     #endif

@@ -117,6 +117,9 @@ struct RootView: View {
     #if DEBUG
     private func runScreenshotScript() async {
         if ScreenshotScript.screen != nil { ScreenshotScript.applySettings(model, library) }
+        await ScreenshotScript.prepareBooks(model)
+        if ScreenshotScript.screen == .bookPlayer { isNowPlayingOpen = true }
+        guard ScreenshotScript.screen != .books, ScreenshotScript.screen != .bookPlayer else { return }
         guard let screen = ScreenshotScript.screen,
               let album = await ScreenshotScript.playAlbum(library)
         else { return }
@@ -128,6 +131,7 @@ struct RootView: View {
             if let artistID = album.artistID { libraryPath.append(LibraryRoute.artist(id: artistID)) }
         case .nowPlaying, .visualizer, .lyrics: isNowPlayingOpen = true
         case .findStations: libraryPath.append(LibraryRoute.radio)
+        case .books, .bookPlayer: break
         }
     }
     #endif

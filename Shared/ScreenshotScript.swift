@@ -19,6 +19,10 @@ import SwiftUI
 ///   it turns Find Stations Online on.
 /// - `-screenshotNoMiniPlayer YES`: the mini player above the tab bar is
 ///   hidden, which otherwise covers the last row of a tall Library.
+/// - `books`: the Library tab on Audiobooks. `bookPlayer`: a book playing with
+///   Now Playing open (`-screenshotBook <part of its title>`, `-screenshotSeek`).
+///   Both connect to the Audiobookshelf server in `SCREENSHOT_BOOKS_SERVER`,
+///   `SCREENSHOT_BOOKS_USER` and `SCREENSHOT_BOOKS_PASSWORD`, if not connected.
 /// - Sync Queue with Server is turned off, so no queue is offered.
 /// - Signed out, it signs in with `SCREENSHOT_SERVER`, `SCREENSHOT_USER` and
 ///   `SCREENSHOT_PASSWORD` from the environment (`SIMCTL_CHILD_…` with
@@ -28,7 +32,7 @@ import SwiftUI
 /// the same way: `-visualizerStyle violentSphere -visualizerColors multicolor`.
 enum ScreenshotScript {
     enum Screen: String {
-        case library, albums, album, artist, nowPlaying, visualizer, lyrics, findStations
+        case library, albums, album, artist, nowPlaying, visualizer, lyrics, findStations, books, bookPlayer
     }
 
     static var screen: Screen? {
@@ -62,6 +66,29 @@ enum ScreenshotScript {
         }
         // Not offered a queue someone else saved on the shared demo server.
         library.settings.settings.syncQueueWithServer = false
+    }
+
+    /// Connects the audiobook server from the environment, for the two book
+    /// screens, and plays the chosen book for `bookPlayer`.
+    static func prepareBooks(_ model: AppModel) async {
+        guard screen == .books || screen == .bookPlayer else { return }
+        let environment = ProcessInfo.processInfo.environment
+        if !model.audiobooks.isConnected,
+           let server = environment["SCREENSHOT_BOOKS_SERVER"],
+           let user = environment["SCREENSHOT_BOOKS_USER"],
+           let password = environment["SCREENSHOT_BOOKS_PASSWORD"] {
+            do { try await model.audiobooks.signIn(address: server, username: user, password: password) } catch { log("books sign-in failed: \(error)") }
+        }
+        UserDefaults.standard.set("audiobooks", forKey: "librarySource")
+        try? await model.audiobooks.refreshLibraries()
+        guard screen == .bookPlayer,
+              let client = model.audiobooks.client, let libraryID = model.audiobooks.credentials?.libraryID,
+              let part = UserDefaults.standard.string(forKey: "screenshotBook"),
+              let page = try? await client.books(in: libraryID, limit: 100),
+              let summary = page.books.first(where: { $0.title.localizedCaseInsensitiveContains(part) }),
+              let book = try? await client.book(summary.id)
+        else { return }
+        model.books.play(book, from: UserDefaults.standard.double(forKey: "screenshotSeek"))
     }
 
     /// To standard error, which `scripts/mac-screenshots.sh` can read when a shot goes wrong.

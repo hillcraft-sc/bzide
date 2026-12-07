@@ -52,6 +52,9 @@ shot() {
   SIMCTL_CHILD_SCREENSHOT_SERVER=${SCREENSHOT_SERVER:-} \
   SIMCTL_CHILD_SCREENSHOT_USER=${SCREENSHOT_USER:-} \
   SIMCTL_CHILD_SCREENSHOT_PASSWORD=${SCREENSHOT_PASSWORD:-} \
+  SIMCTL_CHILD_SCREENSHOT_BOOKS_SERVER=${SCREENSHOT_BOOKS_SERVER:-} \
+  SIMCTL_CHILD_SCREENSHOT_BOOKS_USER=${SCREENSHOT_BOOKS_USER:-} \
+  SIMCTL_CHILD_SCREENSHOT_BOOKS_PASSWORD=${SCREENSHOT_BOOKS_PASSWORD:-} \
     xcrun simctl launch --terminate-running-process "$device" com.erichebert.musicapp "$@" >/dev/null
   sleep "$wait"
   xcrun simctl io "$device" screenshot ${display:+--display=$display} "$out/$name.png" >/dev/null 2>&1
@@ -84,6 +87,13 @@ shot 06-lyrics 10 -screenshot lyrics -screenshotAlbum $slip -screenshotTrack 2 -
 for theme in tokyoNight latte gruvboxDark nord; do
   shot themes-$theme 15 $library -screenshotTheme $theme
 done
+# The audiobook shots need an Audiobookshelf server (SCREENSHOT_BOOKS_SERVER, _USER, _PASSWORD) with
+# public-domain books, e.g. a throwaway local one with LibriVox recordings (the Simulator reaches the
+# Mac as http://127.0.0.1:<port>); without one they're skipped.
+if [[ -n ${SCREENSHOT_BOOKS_SERVER:-} ]]; then
+  shot 08-books 15 -screenshot books -screenshotNoMiniPlayer YES $light
+  shot 09-book-player 15 -screenshot bookPlayer -screenshotBook "Worlds" -screenshotSeek 6400 $light
+fi
 shot 07-album 15 -screenshot album -screenshotAlbum $fairytale -screenshotSeek 79 $light
 
 # Leave the app stopped, so the music doesn't keep playing, and the
