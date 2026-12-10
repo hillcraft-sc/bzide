@@ -3,14 +3,14 @@
 # launch arguments in Shared/ScreenshotScript.swift (the iPhone set's, see
 # scripts/screenshots.sh).
 #
-#   SCREENSHOT_SERVER=https://demo.navidrome.org SCREENSHOT_USER=demo SCREENSHOT_PASSWORD=demo \
+#   SCREENSHOT_SERVER=http://127.0.0.1:4540 SCREENSHOT_USER=demo SCREENSHOT_PASSWORD=<its password> \
 #     scripts/mac-screenshots.sh <output folder>
 #
 # It builds a separate copy of the app (its own bundle ID, ad hoc signed, no
 # WeatherKit), so its sign-in, settings and Keychain are its own and the Bzide you
 # use every day is neither signed out nor touched. The album ids are from
-# Navidrome's demo server (Creative Commons music), so the screenshots show no
-# commercial artwork. The music plays out loud.
+# the made-up library in scripts/demo-library, so the screenshots show no
+# third-party artwork. The music plays out loud.
 #
 # The window is set to 1440 x 900 points (by the app itself, see
 # BzideMac/MacScreenshotWindow.swift) and captured on its own, which is
@@ -71,21 +71,26 @@ shot() {
   echo "$out/$name.png ($(sips -g pixelWidth -g pixelHeight "$out/$name.png" | awk '/pixel/{printf "%s ", $2}'))"
 }
 
-fairytale=4ArIoYRbh0CaV7mFckEkXe   # Natasha Beller, Fairytale
-chillhop=1PzQ7ahygHNPRAOSa8la67    # Chillhop Essentials - Fall 2016
-slip=2ilrD9t8Kda9ozUDLBqBE1        # Nine Inch Nails, The Slip (has lyrics)
+# The ids are of the made-up library in scripts/demo-library (build.py, then a
+# throwaway Navidrome scanning it): invented artists, generated music and covers, so
+# the screenshots show nothing that belongs to anyone else (App Review, guideline
+# 5.2.1). If a rebuilt library gets other ids, list them with getAlbumList2.
+atlas=6xl1u6nVhL8Ds7oM5jRgst      # Marlow Vance, Night Drive Atlas (synthwave): the hero album
+rainy=0VpNbniLxQWNNXLITG6sBQ      # Tessel & Moss, Rainy Window Tapes (lo-fi)
+signal=1mFEUWueIxARL2uyERDrer     # Kilo Fern, Signal Garden (electronic): a beat for the spectrum
+orchard=6yhAs30TeRj0HXfIEYuYec    # Juniper Hale, Old Orchard Road (folk; track 2 has lyrics)
 
 light=(-screenshotTheme light)
 home=(-screenshot library -screenshotShowAll YES -recentlyAddedCollapsed NO -recentlyPlayedCollapsed NO
-  -spinItBackCollapsed NO -screenshotAlbum $chillhop -screenshotSeek 40)
+  -spinItBackCollapsed NO -screenshotAlbum $rainy -screenshotSeek 40)
 
-shot 01-player 12 -screenshot nowPlaying -screenshotAlbum $fairytale -screenshotSeek 79 $light
+shot 01-player 12 -screenshot nowPlaying -screenshotAlbum $atlas -screenshotSeek 79 $light
 shot 02-home 15 "${home[@]}" $light
-shot 03-album 15 -screenshot album -screenshotAlbum $fairytale -screenshotSeek 79 $light
-shot 04-visualizer 15 -screenshot visualizer -screenshotAlbum $chillhop -screenshotSeek 90 \
+shot 03-album 15 -screenshot album -screenshotAlbum $atlas -screenshotSeek 79 $light
+shot 04-visualizer 15 -screenshot visualizer -screenshotAlbum $signal -screenshotSeek 90 \
   -visualizerStyle spectrum -visualizerColors multicolor $light
-shot 05-radio 15 -screenshot findStations -screenshotStationGenre jazz -screenshotAlbum $chillhop -screenshotSeek 40 $light
-shot 06-lyrics 12 -screenshot lyrics -screenshotAlbum $slip -screenshotTrack 2 -screenshotSeek 60 $light
+shot 05-radio 15 -screenshot findStations -screenshotStationGenre jazz -screenshotAlbum $rainy -screenshotSeek 40 $light
+shot 06-lyrics 12 -screenshot lyrics -screenshotAlbum $orchard -screenshotTrack 2 -screenshotSeek 60 $light
 shot 07-themes 15 "${home[@]}" -screenshotTheme tokyoNight
 
 stop
