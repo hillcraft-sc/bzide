@@ -130,7 +130,7 @@ Tap **Try the Demo** on the sign-in screen. No credentials needed. Audiobooks ne
 Mac, added after App Review asked twice (2026-12-09 and 2026-12-30) about WeatherKit's attribution (5.2.5) and the location entitlement (2.4.5(i)). Keep it in the Notes field, with the recording attached:
 
 WeatherKit and location are used by one optional feature, the Weather (Live) visualizer. It is off by default. To see it:
-1. Click Try the Demo and play any song.
+1. Click Try the Demo Server on the sign-in screen and play any song.
 2. Choose Bzide > Settings > Visualizer. Under Weather (Live), turn on Live Weather. Leave Source on Apple Weather and Use My Location on.
 3. In the player's More (...) menu, choose Visualizer, then pick Weather (Live) from the style menu at the top. macOS asks for location; allow it.
 4. The Apple Weather trademark and the "Legal" link appear at the bottom of the visualizer (bottom left on the Mac), and in the Weather Data row of the settings in step 2. The link opens Apple's legal attribution page.
