@@ -7,3 +7,4 @@ xcuserdata/
 website/public/
 .claude/settings.local.json
 CLAUDE.local.md
+build/
