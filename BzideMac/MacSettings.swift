@@ -423,6 +423,7 @@ private struct VisualizerPane: View {
                     Toggle("Use My Location", isOn: $settings.settings.liveWeatherUsesLocation)
                     MacWeatherPlaceField(settings: settings)
                 }
+                AppleWeatherSettingsRow(source: settings.settings.liveWeatherSource)
             } header: {
                 Text("Weather (Live)")
             } footer: {

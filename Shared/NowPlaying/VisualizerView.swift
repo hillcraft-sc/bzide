@@ -363,24 +363,16 @@ struct VisualizerView: View {
         return "\(settings.liveWeather)|\(settings.liveWeatherUsesLocation)|\(settings.liveWeatherCity)|\(settings.liveWeatherSource)"
     }
 
-    /// Weather (Live)'s credit or why there's no weather, small under the
-    /// menu. Apple Weather's terms ask for its mark and a link to its legal
-    /// page (the mark opens it); MET Norway's data is CC BY 4.0.
+    /// Weather (Live)'s credit or why there's no weather, at the
+    /// bottom, on the dark hills: white on the clouds can't be read. MET
+    /// Norway's data is CC BY 4.0.
     @ViewBuilder
     private var liveWeatherCaption: some View {
         if style == .liveWeather, unavailableMessage == nil, let source = model.library?.liveWeather {
             if source.status == .live, let apple = source.appleAttribution {
-                Link(destination: apple.legalPageURL) {
-                    AsyncImage(url: apple.markURL) { image in
-                        image.resizable().scaledToFit()
-                    } placeholder: {
-                        Text("Apple Weather").font(.caption2)
-                    }
-                    .frame(height: 12)
-                    .foregroundStyle(.white.opacity(0.6))
-                }
-                .accessibilityLabel("Apple Weather, legal information")
-                .padding(.top, 4)
+                // Full white: App Review turned down a dim mark with no visible link.
+                AppleWeatherCredit(legalPageURL: apple.legalPageURL, markURL: apple.markURL)
+                    .foregroundStyle(.white)
             } else {
                 liveWeatherText(source.status)
             }
@@ -400,7 +392,6 @@ struct VisualizerView: View {
             Text(text)
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.6))
-                .padding(.top, 4)
         }
     }
 
@@ -428,7 +419,6 @@ struct VisualizerView: View {
             // The whole top row takes taps and swipes, so one just missing
             // Close doesn't reach the visualization (a swipe changes its style).
             .contentShape(.rect)
-            liveWeatherCaption
             if landscape {
                 // Title and controls in a panel on the right, vertically centered.
                 HStack {
@@ -445,8 +435,14 @@ struct VisualizerView: View {
                 nowPlayingTitle
                 controls
                     .padding(.top, 16)
-                    .padding(.bottom, 32)
+                    // Room for Weather (Live)'s credit underneath.
+                    .padding(.bottom, style == .liveWeather ? 48 : 32)
             }
+        }
+        .overlay(alignment: landscape ? .bottomLeading : .bottom) {
+            liveWeatherCaption
+                .padding(.horizontal, landscape ? 20 : 0)
+                .padding(.bottom, landscape ? 16 : 8)
         }
         .tint(ink)
         .plainButtonsOnMac()
